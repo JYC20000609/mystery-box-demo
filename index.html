@@ -391,9 +391,16 @@
   .cert-name { font-size: 18px; font-weight: 900; line-height: 1.25; margin-bottom: 3px; }
   .cert-val { font-size: 14px; font-weight: 900; color: var(--gold); }
 
+  .cert-ledger {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: rgba(0,0,0,0.42); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 11px; padding: 7px 6px; margin-bottom: 8px; text-align: center;
+  }
+  .cert-ledger .lg-lbl { font-size: 9.5px; color: rgba(255,255,255,0.58); }
+  .cert-ledger .lg-val { font-size: 12.5px; font-weight: 900; color: #fff; margin-top: 2px; font-variant-numeric: tabular-nums; }
   .cert-net {
-    background: rgba(0,0,0,0.38); border-radius: 11px; padding: 8px 10px;
-    font-size: 14.5px; font-weight: 900; text-align: center; margin-bottom: 9px;
+    background: rgba(0,0,0,0.38); border-radius: 11px; padding: 7px 10px;
+    font-size: 13.5px; font-weight: 900; text-align: center; margin-bottom: 8px;
   }
   .cert-story {
     font-size: 12px; line-height: 1.52; color: #dce6ff; text-align: left;
@@ -569,6 +576,11 @@
           <div class="cert-val" id="certVal">收藏估值：💎 13,800</div>
         </div>
       </div>
+      <div class="cert-ledger">
+        <div><div class="lg-lbl">本箱进货价</div><div class="lg-val" id="lgCost">💎 5,000</div></div>
+        <div><div class="lg-lbl">实测估值</div><div class="lg-val" id="lgReal" style="color:#ffd452;">💎 3,200</div></div>
+        <div><div class="lg-lbl">老王出价</div><div class="lg-val" id="lgOffer" style="color:#25f4ee;">💎 2,000</div></div>
+      </div>
       <div class="cert-net" id="certNet">本箱净赚 +💎 13,420</div>
       <div class="cert-story" id="certStory"></div>
       <div class="cert-recap" id="certRecap"></div>
@@ -737,54 +749,55 @@
     return res;
   }
 
-  // === 3. 4 大阶梯仓库 + 黄金甜点区爆率（盈利胜率40%~46%，平均亏-0.71P vs 平均赚+0.92P，无脑卖老王期望0.79x） ===
+  // === 3. 4 大阶梯仓库：共享仓库价值池（anchor）+ 三箱性格分化（便宜箱高风险高倍捡漏 / 中箱均衡 / 贵箱高保底） ===
   const WAREHOUSES = [
     {
-      id: 0, ico: '🏮', name: '无主驿站', unlockPts: 0, xrayCost: 50,
-      desc: '起步练手仓：有赚有亏过山车，靠听声+电子秤排雷攒够 3,000 分解锁保税仓！',
+      id: 0, ico: '🏮', name: '无主驿站', unlockPts: 0, xrayCost: 50, anchor: 240,
+      desc: '左箱便宜能以小博大捡 20~50 倍大漏，右箱保底高但进价贵！攒 3,000 分解锁保税仓！',
       boxes: [
-        { badge: '🏷️ 退货清仓', price: 120, filter: 'sepia(0.28) brightness(0.95)', odds: { MYTH:0, UR:0.012, SSR:0.070, SR:0.31, R:0.22, N:0.388 } },
-        { badge: '📦 普通无主', price: 240, filter: 'none',                           odds: { MYTH:0, UR:0.015, SSR:0.080, SR:0.32, R:0.21, N:0.375 } },
-        { badge: '🔴 易碎保价', price: 400, filter: 'contrast(1.08) saturate(1.1)',   odds: { MYTH:0, UR:0.018, SSR:0.090, SR:0.33, R:0.20, N:0.362 } }
+        { badge: '🏷️ 清仓捡漏', price: 110, filter: 'sepia(0.28) brightness(0.95)', leakProb: 0.0012, odds: { MYTH:0, UR:0.005, SSR:0.022, SR:0.095, R:0.140, N:0.738 } },
+        { badge: '📦 标准无主', price: 240, filter: 'none',                           leakProb: 0.0006, odds: { MYTH:0, UR:0.014, SSR:0.068, SR:0.255, R:0.220, N:0.443 } },
+        { badge: '🔴 保价稳箱', price: 400, filter: 'contrast(1.08) saturate(1.1)',   leakProb: 0.0000, odds: { MYTH:0, UR:0.036, SSR:0.165, SR:0.350, R:0.270, N:0.179 } }
       ]
     },
     {
-      id: 1, ico: '✈️', name: '海关保税仓', unlockPts: 3000, xrayCost: 260,
-      desc: '海外滞留高阶包裹！收益与翻车风险同步放大，老王报价更加刁钻！',
+      id: 1, ico: '✈️', name: '海关保税仓', unlockPts: 3000, xrayCost: 260, anchor: 1300,
+      desc: '三箱共享保税高价池！600 分冷链箱也有机会爆出 1万+ 传世重宝！',
       boxes: [
-        { badge: '❄️ 冷链滞留', price: 700,  filter: 'hue-rotate(170deg) saturate(0.75)', odds: { MYTH:0, UR:0.014, SSR:0.075, SR:0.31, R:0.22, N:0.381 } },
-        { badge: '✈️ 保税直邮', price: 1300, filter: 'contrast(1.1) saturate(1.15)',      odds: { MYTH:0, UR:0.017, SSR:0.085, SR:0.32, R:0.21, N:0.368 } },
-        { badge: '🖤 密封黑箱', price: 2200, filter: 'brightness(0.76) contrast(1.25)',   odds: { MYTH:0, UR:0.020, SSR:0.095, SR:0.33, R:0.20, N:0.355 } }
+        { badge: '❄️ 冷链捡漏', price: 600,  filter: 'hue-rotate(170deg) saturate(0.75)', leakProb: 0.0012, odds: { MYTH:0, UR:0.005, SSR:0.023, SR:0.098, R:0.140, N:0.734 } },
+        { badge: '✈️ 保税标准', price: 1300, filter: 'contrast(1.1) saturate(1.15)',      leakProb: 0.0006, odds: { MYTH:0, UR:0.015, SSR:0.070, SR:0.258, R:0.220, N:0.437 } },
+        { badge: '🖤 严封保底', price: 2150, filter: 'brightness(0.76) contrast(1.25)',   leakProb: 0.0000, odds: { MYTH:0, UR:0.038, SSR:0.170, SR:0.355, R:0.265, N:0.172 } }
       ]
     },
     {
-      id: 2, ico: '🏛️', name: '午夜拍卖行', unlockPts: 25000, xrayCost: 1800,
-      desc: '收藏家流拍孤品出没！一把大货可冲刺 20 万门票，但踩雷也会痛失上万分！',
+      id: 2, ico: '🏛️', name: '午夜拍卖行', unlockPts: 25000, xrayCost: 1800, anchor: 9500,
+      desc: '流拍孤品云集！典当捡漏箱可 20 倍爆击直冲 20 万传世秘库门票！',
       boxes: [
-        { badge: '📜 典当流拍', price: 5000,  filter: 'sepia(0.4) contrast(1.12)',      odds: { MYTH:0, UR:0.015, SSR:0.078, SR:0.31, R:0.22, N:0.377 } },
-        { badge: '🏛️ 佳士流拍', price: 9500,  filter: 'contrast(1.16) brightness(0.9)', odds: { MYTH:0, UR:0.018, SSR:0.088, SR:0.32, R:0.21, N:0.364 } },
-        { badge: '💎 专柜押运', price: 16000, filter: 'brightness(0.72) contrast(1.3)', odds: { MYTH:0, UR:0.022, SSR:0.098, SR:0.33, R:0.20, N:0.350 } }
+        { badge: '📜 典当捡漏', price: 4300,  filter: 'sepia(0.4) contrast(1.12)',      leakProb: 0.0012, odds: { MYTH:0, UR:0.005, SSR:0.023, SR:0.098, R:0.140, N:0.734 } },
+        { badge: '🏛️ 拍卖标准', price: 9500,  filter: 'contrast(1.16) brightness(0.9)', leakProb: 0.0006, odds: { MYTH:0, UR:0.015, SSR:0.072, SR:0.260, R:0.220, N:0.433 } },
+        { badge: '💎 专柜保底', price: 15800, filter: 'brightness(0.72) contrast(1.3)', leakProb: 0.0000, odds: { MYTH:0, UR:0.039, SSR:0.172, SR:0.355, R:0.265, N:0.169 } }
       ]
     },
     {
-      id: 3, ico: '👑', name: '传世秘库', unlockPts: 200000, xrayCost: 14000,
-      desc: '终极殿堂！4 大 1,800万 ~ 5,000万 镇馆神话在此沉睡，敢不敢开一箱传奇？',
+      id: 3, ico: '👑', name: '传世秘库', unlockPts: 200000, xrayCost: 14000, anchor: 78000,
+      desc: '终极殿堂！哪怕最便宜的古堡遗箱，也能爆出 5,000 万镇馆神话！',
       boxes: [
-        { badge: '🗝️ 古堡遗箱', price: 40000,  filter: 'sepia(0.35) brightness(0.85)',    odds: { MYTH:0.003, UR:0.016, SSR:0.080, SR:0.31, R:0.21, N:0.381 } },
-        { badge: '👑 皇家封缄', price: 78000,  filter: 'contrast(1.2) saturate(1.2)',     odds: { MYTH:0.006, UR:0.020, SSR:0.090, SR:0.32, R:0.20, N:0.364 } },
-        { badge: '🌟 终极神匣', price: 140000, filter: 'brightness(0.68) contrast(1.38)', odds: { MYTH:0.010, UR:0.024, SSR:0.100, SR:0.33, R:0.19, N:0.346 } }
+        { badge: '🗝️ 古堡捡漏', price: 35000,  filter: 'sepia(0.35) brightness(0.85)',    leakProb: 0.0000, odds: { MYTH:0.0015, UR:0.006, SSR:0.024, SR:0.100, R:0.140, N:0.7285 } },
+        { badge: '👑 皇家标准', price: 78000,  filter: 'contrast(1.2) saturate(1.2)',     leakProb: 0.0000, odds: { MYTH:0.0040, UR:0.016, SSR:0.074, SR:0.260, R:0.220, N:0.4260 } },
+        { badge: '🌟 终极神匣', price: 130000, filter: 'brightness(0.68) contrast(1.38)', leakProb: 0.0000, odds: { MYTH:0.0085, UR:0.040, SSR:0.175, SR:0.355, R:0.260, N:0.1615 } }
       ]
     }
   ];
 
-  // 与箱子价格 P 严格挂钩的“赚亏同量级”估值区间：
-  // N 血亏(0~0.14P) | R 小亏回血(0.52~0.85P) | SR 小赚(1.30~1.75P) | SSR 大赚(2.20~3.20P) | UR 爆赚(4.5~6.8P)
-  const VAL_BANDS = {
-    N:   [0.00, 0.14],
-    R:   [0.52, 0.85],
-    SR:  [1.30, 1.75],
-    SSR: [2.20, 3.20],
-    UR:  [4.50, 6.80]
+  // 同仓库共享价值区间（以中箱基准价 anchor 计算，彻底解除和单个箱价的死绑！）：
+  // 因此左箱(约0.45*anchor)一旦开出 UR，直接就是 15~24 倍暴击；触发跨级逆天捡漏更是 35~50 倍！
+  const VAL_BANDS_ANCHOR = {
+    N:    [0.00, 0.14],
+    R:    [0.55, 0.85],
+    SR:   [1.35, 1.90],
+    SSR:  [2.80, 4.20],
+    UR:   [7.00, 11.00],
+    LEAK: [16.0, 24.0]
   };
 
   // === 4. 60 种藏品全图鉴（9 大视觉系 × 6 档稀有度：含 4 件千万级 MYTH 镇馆之宝！） ===
@@ -869,7 +882,7 @@
     UR:   'UR · 传世绝品',
     SSR:  'SSR · 稀世重宝',
     SR:   'SR · 稳赚精品',
-    R:    'R · 实用保本',
+    R:    'R · 普通小件',
     N:    'N · 抽象刺客'
   };
 
@@ -1058,13 +1071,13 @@
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
-  function getRealVal(it, boxPrice) {
+  function getRealVal(it, anchor, isMiracleLeak = false) {
     if (it.fixedVal) return it.baseVal;
-    const band = VAL_BANDS[it.rarity] || [0.0, 0.14];
+    const band = isMiracleLeak ? VAL_BANDS_ANCHOR.LEAK : (VAL_BANDS_ANCHOR[it.rarity] || [0.0, 0.14]);
     const mult = band[0] + Math.random() * (band[1] - band[0]);
     if (it.rarity === 'N' && it.baseVal === 0) return 0;
-    const raw = boxPrice * mult;
-    const step = boxPrice >= 5000 ? 100 : (boxPrice >= 500 ? 20 : 5);
+    const raw = anchor * mult;
+    const step = anchor >= 5000 ? 100 : (anchor >= 500 ? 20 : 5);
     return Math.max(0, Math.round(raw / step) * step);
   }
 
@@ -1087,9 +1100,10 @@
     // 从 9 张半露洗牌队列抽 3 张互不重复的视觉系
     const peeks = drawUniquePeeks(3);
     boxes = w.boxes.map((bx, i) => {
-      const rar = rollRarity(bx.odds);
+      const isMiracleLeak = bx.leakProb > 0 && Math.random() < bx.leakProb;
+      const rar = isMiracleLeak ? 'UR' : rollRarity(bx.odds);
       const it = pickItemForBox(peeks[i], rar);
-      const realVal = getRealVal(it, bx.price);
+      const realVal = getRealVal(it, w.anchor, isMiracleLeak);
       const kg = Math.max(0.06, +(it.kg + (Math.random() - 0.5) * 0.08).toFixed(2));
       return {
         badge: bx.badge,
@@ -1098,6 +1112,7 @@
         kg,
         item: it,
         realVal,
+        isMiracleLeak,
         xrayed: false,
         peekZoom: (1.0 + Math.random() * 0.14).toFixed(2),
         peekOrigin: ['45% 45%', '55% 48%', '50% 55%'][i]
@@ -1204,23 +1219,23 @@
     tapeCut.style.width = '0%';
     cluePill.innerHTML = `👀 <b>${pk.label}</b><br/>结合 <b>${b.kg}kg</b> 与刚才的听感，转手还是全拆？`;
 
-    // 老王精明博弈报价（无脑卖老王稳亏 ~0.70x，不再当免费提款机！）：
-    const rar = b.item.rarity;
+    // 老王精明博弈报价（基于实际盈亏比 ratio = realVal / price，杜绝无脑卖老王稳赚）：
+    const ratio = b.realVal / Math.max(1, b.price);
     const r = Math.random();
     const step = b.price >= 5000 ? 100 : (b.price >= 500 ? 20 : 5);
     let offerMult;
-    if (rar === 'MYTH' || rar === 'UR' || rar === 'SSR') {
-      // 真大货：35% 老王装傻压低价钓鱼(0.60~0.92x)，65% 给出诱惑高价(1.22~1.85x)
-      offerMult = r < 0.35 ? (0.60 + Math.random() * 0.32) : (1.22 + Math.random() * 0.63);
-    } else if (rar === 'SR') {
-      // 精品：35% 压价试探(0.68~0.95x)，65% 合理小赚价(1.05~1.42x)
-      offerMult = r < 0.35 ? (0.68 + Math.random() * 0.27) : (1.05 + Math.random() * 0.37);
-    } else if (rar === 'R') {
-      // R 小亏货：82% 给残值止损价(0.42~0.76x)，18% 小幅看走眼(0.96~1.18x)
-      offerMult = r < 0.18 ? (0.96 + Math.random() * 0.22) : (0.42 + Math.random() * 0.34);
+    if (ratio >= 3.0) {
+      // 超值大货（含便宜箱捡漏）：35% 老王装傻压价钓鱼(0.65~0.95x)，65% 给出高溢价诱惑(1.30~2.25x)
+      offerMult = r < 0.35 ? (0.65 + Math.random() * 0.30) : (1.30 + Math.random() * 0.95);
+    } else if (ratio >= 1.15) {
+      // 小赚好货：35% 压价试探(0.68~0.95x)，65% 合理微利价(1.02~1.38x)
+      offerMult = r < 0.35 ? (0.68 + Math.random() * 0.27) : (1.02 + Math.random() * 0.36);
+    } else if (ratio >= 0.45) {
+      // 部分回血货：82% 给残值止损价(0.45~0.78x)，18% 小幅看走眼(0.95~1.15x)
+      offerMult = r < 0.18 ? (0.95 + Math.random() * 0.20) : (0.45 + Math.random() * 0.33);
     } else {
-      // N 废品刺客：88% 精明老王一眼看穿只给低价止损(0.18~0.54x)，仅 12% 真看走眼让你神级逃顶(1.02~1.28x)
-      offerMult = r < 0.12 ? (1.02 + Math.random() * 0.26) : (0.18 + Math.random() * 0.36);
+      // 血亏刺客：88% 老王看穿只给低价残值(0.18~0.52x)，仅 12% 真看走眼让你逃顶(1.02~1.28x)
+      offerMult = r < 0.12 ? (1.02 + Math.random() * 0.26) : (0.18 + Math.random() * 0.34);
     }
     currentOffer = Math.max(10, Math.round((b.price * offerMult) / step) * step);
     updateOfferText('init');
@@ -1326,7 +1341,10 @@
     rTag.textContent = `${PEEKS[it.peek].dot} ${RARITY_LABEL[it.rarity]}`;
     rTag.className = 'rarity-tag rt-' + it.rarity;
     document.getElementById('certName').textContent = it.name;
-    document.getElementById('certVal').textContent = `收藏估值：💎 ${fmtPts(realVal)}`;
+    document.getElementById('certVal').textContent = `实测估值：💎 ${fmtPts(realVal)}${b.isMiracleLeak ? ' ⚡跨级捡漏!' : ''}`;
+    document.getElementById('lgCost').textContent = '💎 ' + fmtPts(b.price);
+    document.getElementById('lgReal').textContent = '💎 ' + fmtPts(realVal);
+    document.getElementById('lgOffer').textContent = '💎 ' + fmtPts(currentOffer);
 
     const pill = document.getElementById('verdictPill');
     const netEl = document.getElementById('certNet');
@@ -1339,40 +1357,62 @@
       if (diffVsReal >= 0) {
         foley.win(); burstConfetti(42);
         pill.className = 'verdict-pill v-escape';
-        pill.textContent = '😎 神级逃顶 · 坑哭老王';
-        netEl.textContent = `${net >= 0 ? '稳赚 +' : '止损 '}💎${fmtPts(net)}（替老王躲不过 💎${fmtPts(diffVsReal)} 差价）`;
+        pill.textContent = net >= 0 ? '😎 神级逃顶 · 净赚落袋' : '🛡️ 及时止损 · 少亏为赢';
+        netEl.textContent = `${net >= 0 ? '本箱净赚 +' : '本箱止损 -'}💎${fmtPts(Math.abs(net))}（比自己拆多赚 💎${fmtPts(diffVsReal)}）`;
         netEl.style.color = net >= 0 ? '#3ef29b' : '#ffd452';
-        storyEl.textContent = `你以 💎${fmtPts(currentOffer)} 转手后，老王当场拆出【${it.name}】（仅值 💎${fmtPts(realVal)}），气得当场拍桌子，弹幕刷爆“顶级止损！”`;
+        storyEl.textContent = `你以 💎${fmtPts(currentOffer)} 转手后，老王当场拆出【${it.name}】（实值仅 💎${fmtPts(realVal)}），老王直接拍桌哭亏 💎${fmtPts(diffVsReal)}，弹幕刷爆“顶级止损！”`;
       } else {
         const missed = realVal - currentOffer;
         foley.fail(); stageShake();
         pill.className = 'verdict-pill v-regret';
         pill.textContent = '😭 史诗卖飞 · 拍断大腿';
-        netEl.textContent = `仅拿 💎${fmtPts(currentOffer)}，痛失 💎${fmtPts(missed)}！`;
+        netEl.textContent = `${net >= 0 ? '仅赚 +' : '净亏 -'}💎${fmtPts(Math.abs(net))}，被老王白捡漏 💎${fmtPts(missed)}！`;
         netEl.style.color = '#ff6b86';
-        storyEl.textContent = `老王一刀劈开，金光直冲房顶——里面竟然是估值 💎${fmtPts(realVal)} 的【${it.name}】！老王笑得合不拢嘴，弹幕满屏“心疼主播！”`;
+        storyEl.textContent = `老王接过箱子一刀劈开，里面竟是估值 💎${fmtPts(realVal)} 的【${it.name}】！老王转手净赚 💎${fmtPts(missed)} 笑得合不拢嘴，弹幕满屏“心疼主播！”`;
       }
     } else {
       pts += realVal;
       const net = realVal - b.price;
+      const ratio = realVal / Math.max(1, b.price);
       if (net >= 0) {
-        if (it.rarity === 'MYTH') { foley.myth(); screenFlash(); burstConfetti(160); }
-        else if (it.rarity === 'UR' || it.rarity === 'SSR') { foley.win(); screenFlash(); burstConfetti(95); }
+        if (it.rarity === 'MYTH') { foley.myth(); screenFlash(); burstConfetti(170); }
+        else if (b.isMiracleLeak || ratio >= 8) { foley.myth(); screenFlash(); burstConfetti(135); }
+        else if (it.rarity === 'UR' || it.rarity === 'SSR') { foley.win(); screenFlash(); burstConfetti(90); }
         else { foley.win(); burstConfetti(35); }
+
         pill.className = 'verdict-pill v-win';
-        pill.textContent = it.rarity === 'MYTH' ? '🐉 镇馆神话 · 全网沸腾！' : (it.rarity === 'UR' ? '🔥 传世大结果 · 夯爆了！' : '✨ 慧眼识宝 · 不烧心！');
-        netEl.textContent = `本箱净赚 +💎 ${fmtPts(net)}！`;
+        if (it.rarity === 'MYTH') pill.textContent = '🐉 镇馆神话 · 全网沸腾！';
+        else if (b.isMiracleLeak || ratio >= 8) pill.textContent = `⚡ ${Math.round(ratio)}倍逆天捡漏！`;
+        else if (it.rarity === 'UR') pill.textContent = '🔥 传世大结果 · 夯爆了！';
+        else pill.textContent = '✨ 慧眼识宝 · 不烧心！';
+
+        const vsOffer = realVal - currentOffer;
+        netEl.textContent = `本箱净赚 +💎 ${fmtPts(net)}${vsOffer > 0 ? `（比卖老王多赚 💎${fmtPts(vsOffer)}）` : ''}`;
         netEl.style.color = '#3ef29b';
         storyEl.textContent = it.rarity === 'MYTH'
           ? `轰动全网！！你在【${WAREHOUSES[curTier].name}】亲手开出千万级镇馆神话【${it.name}】，老王当场跪服求合影！`
-          : `你果断拒绝老王 💎${fmtPts(currentOffer)} 的报价亲自拆箱，【${it.name}】惊艳现身，老王捶胸顿足直拍大腿！`;
+          : (b.isMiracleLeak || ratio >= 8)
+            ? `逆天捡漏！！花 💎${fmtPts(b.price)} 的箱子直接拆出估值 💎${fmtPts(realVal)}（${ratio.toFixed(1)}倍！）的【${it.name}】，老王肠子都悔青了！`
+            : `你果断拒绝老王 💎${fmtPts(currentOffer)} 的报价亲自拆箱，【${it.name}】稳稳落袋，净赚 💎${fmtPts(net)}！`;
       } else {
         foley.fail(); stageShake();
-        pill.className = 'verdict-pill v-loss';
-        pill.textContent = '💀 鉴宝翻车 · 刺客出没';
-        netEl.textContent = `本箱亏损 -💎 ${fmtPts(Math.abs(net))}（刚才老王还出 💎${fmtPts(currentOffer)}）`;
-        netEl.style.color = '#ff5c77';
-        storyEl.textContent = `箱子扯开掉出【${it.name}】……老王在旁边憋笑：“谢兄弟刚才不卖之恩，差点就替你接盘咯！”`;
+        const savedVsOffer = realVal - currentOffer; // >0 说明比卖老王少亏！
+        if (savedVsOffer > 0) {
+          // 关键逻辑修复：虽然本箱相比进货价小亏，但拒绝了老王的恶意压价，实际上少亏了！
+          pill.className = 'verdict-pill v-loss';
+          pill.textContent = it.rarity === 'R' ? '😮 小亏回血 · 识破压价' : '🛡️ 虽亏但没被老王坑';
+          netEl.textContent = `本箱净亏 -💎 ${fmtPts(Math.abs(net))}（好在没卖给老王，少亏 💎${fmtPts(savedVsOffer)}）`;
+          netEl.style.color = '#ffd452';
+          storyEl.textContent = `本箱进货花 💎${fmtPts(b.price)}，开出【${it.name}】回血 💎${fmtPts(realVal)}（小亏 💎${fmtPts(Math.abs(net))}）。但刚才老王恶意压价只给 💎${fmtPts(currentOffer)}，幸好没卖给他捡漏！`;
+        } else {
+          // 老王出价确实比实值高，老王才真的庆幸没接盘
+          const extraLoss = currentOffer - realVal;
+          pill.className = 'verdict-pill v-loss';
+          pill.textContent = it.rarity === 'N' ? '💀 鉴宝翻车 · 刺客出没' : '😬 拆箱小亏 · 错过高价';
+          netEl.textContent = `本箱净亏 -💎 ${fmtPts(Math.abs(net))}（若卖老王可少亏 💎${fmtPts(extraLoss)}）`;
+          netEl.style.color = '#ff5c77';
+          storyEl.textContent = `本箱花 💎${fmtPts(b.price)} 拆出仅值 💎${fmtPts(realVal)} 的【${it.name}】……老王擦把冷汗偷笑：“幸亏兄弟没按 💎${fmtPts(currentOffer)} 卖我，差点替你接盘！”`;
+        }
       }
     }
 
