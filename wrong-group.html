@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>发错群了！老板正在输入中…｜抖音小站互动Demo</title>
+<style>
+  :root {
+    --wx-bg: #ededed;
+    --wx-header: #ededed;
+    --wx-green: #95ec69;
+    --wx-white: #ffffff;
+    --wx-red: #ff3b30;
+    --wx-text: #181818;
+    --wx-sub: #888888;
+    --wx-border: #dcdcdc;
+    --dy-pink: #fe2c55;
+    --dy-cyan: #25f4ee;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #0d0e12;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--wx-text);
+  }
+
+  /* 桌面端模拟 9:16 抖音小站竖屏容器，移动端自动全屏 */
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 430px;
+    max-height: 932px;
+    aspect-ratio: 9 / 19.5;
+    background: var(--wx-bg);
+    overflow: hidden;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    border-radius: 26px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  @media (max-width: 500px) {
+    .stage-wrap {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 0;
+      aspect-ratio: auto;
+      box-shadow: none;
+    }
+    .desktop-toolbar {
+      display: none !important;
+    }
+  }
+
+  /* 桌面端外部小工具栏（方便录屏/切模式） */
+  .desktop-toolbar {
+    position: fixed;
+    top: 16px;
+    right: 20px;
+    display: flex;
+    gap: 8px;
+    z-index: 999;
+  }
+  .desk-btn {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 12px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: all .2s;
+  }
+  .desk-btn:hover { background: rgba(255,255,255,0.2); }
+  .desk-btn.active { background: var(--dy-pink); border-color: var(--dy-pink); }
+
+  /* 顶部手机状态栏 */
+  .status-bar {
+    height: 28px;
+    padding: 6px 16px 0;
+    background: var(--wx-header);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: #111;
+    flex-shrink: 0;
+    z-index: 20;
+    transition: background .25s, color .25s;
+  }
+  .status-bar.danger {
+    background: #2b0a0a;
+    color: #fff;
+  }
+
+  /* 微信群顶部栏 */
+  .wx-header {
+    height: 48px;
+    padding: 0 12px;
+    background: var(--wx-header);
+    border-bottom: 1px solid var(--wx-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    z-index: 20;
+    transition: background .25s, border-color .25s;
+  }
+  .wx-header.danger {
+    background: #2b0a0a;
+    border-bottom-color: #5a1515;
+    color: #fff;
+  }
+  .wx-back {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 15px;
+    min-width: 58px;
+  }
+  .wx-unread-badge {
+    background: #d5d5d5;
+    color: #111;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+  .wx-header.danger .wx-unread-badge {
+    background: var(--wx-red);
+    color: #fff;
+  }
+  .wx-title-box {
+    text-align: center;
+    flex: 1;
+    overflow: hidden;
+  }
+  .wx-title {
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wx-typing {
+    font-size: 11px;
+    color: var(--wx-red);
+    font-weight: 700;
+    height: 15px;
+    line-height: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .wx-header.danger .wx-typing {
+    color: #ff6b6b;
+  }
+  .typing-dot {
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: blink 1s infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: .2s; }
+  .typing-dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink {
+    0%, 80%, 100% { opacity: .2; transform: scale(.8); }
+    40% { opacity: 1; transform: scale(1.2); }
+  }
+
+  .wx-header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 58px;
+    justify-content: flex-end;
+  }
+  .mini-icon-btn {
+    background: rgba(0,0,0,0.06);
+    border: none;
+    border-radius: 8px;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    cursor: pointer;
+    color: inherit;
+  }
+  .wx-header.danger .mini-icon-btn {
+    background: rgba(255,255,255,0.14);
+  }
+
+  /* 紧张倒计时条 + 回合指示 */
+  .crisis-bar {
+    background: #1b0b0e;
+    color: #fff;
+    padding: 7px 14px 8px;
+    flex-shrink: 0;
+    z-index: 15;
+    border-bottom: 1px solid rgba(255, 59, 48, 0.35);
+    transition: all .25s;
+  }
+  .crisis-bar.hidden {
+    display: none;
+  }
+  .crisis-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 5px;
+  }
+  .crisis-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    color: #ffcf5c;
+  }
+  .pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--wx-red);
+    box-shadow: 0 0 8px var(--wx-red);
+    animation: pulse 0.8s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.4); opacity: .5; }
+  }
+  .crisis-timer {
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    font-size: 14px;
+    color: #ff5252;
+  }
+  .crisis-timer.urgent {
+    animation: shakeText .25s infinite;
+  }
+  @keyframes shakeText {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-2px); }
+    75% { transform: translateX(2px); }
+  }
+  .timer-track {
+    width: 100%;
+    height: 5px;
+    background: rgba(255,255,255,0.14);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #ff3b30, #ff9500);
+    border-radius: 999px;
+    transition: width 0.1s linear;
+  }
+
+  /* 聊天区域 */
+  .chat-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 54px 14px 12px; /* 右侧留出抖音悬浮栏空间 */
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    scroll-behavior: smooth;
+    position: relative;
+  }
+  .stage-wrap.clean-mode .chat-scroll {
+    padding-right: 12px;
+  }
+  .chat-scroll::-webkit-scrollbar {
+    width: 0;
+  }
+
+  .sys-msg {
+    align-self: center;
+    background: rgba(0,0,0,0.08);
+    color: #666;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    text-align: center;
+    max-width: 92%;
+    line-height: 1.45;
+    animation: popIn .25s ease;
+  }
+  .sys-msg.alert {
+    background: rgba(255, 59, 48, 0.14);
+    color: #c62828;
+    font-weight: 600;
+    border: 1px solid rgba(255, 59, 48, 0.25);
+  }
+
+  .msg-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    animation: popIn .28s cubic-bezier(.22, 1, .36, 1);
+  }
+  .msg-row.me {
+    flex-direction: row-reverse;
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+    position: relative;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  }
+  .avatar.boss { background: linear-gradient(135deg, #2c3e50, #000000); border: 1.5px solid #f5c542; }
+  .avatar.hr { background: linear-gradient(135deg, #8e2de2, #4a00e0); }
+  .avatar.me { background: linear-gradient(135deg, #1e90ff, #00c6ff); }
+  .avatar.colleague1 { background: linear-gradient(135deg, #ff758c, #ff7eb3); }
+  .avatar.colleague2 { background: linear-gradient(135deg, #f7971e, #ffd200); }
+  .avatar.colleague3 { background: linear-gradient(135deg, #11998e, #38ef7d); }
+
+  .msg-body {
+    max-width: 78%;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .msg-row.me .msg-body {
+    align-items: flex-end;
+  }
+  .sender-name {
+    font-size: 11px;
+    color: #777;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-left: 2px;
+  }
+  .role-tag {
+    font-size: 9px;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-weight: 700;
+  }
+  .role-tag.boss { background: #fff3cd; color: #b8860b; border: 1px solid #f0d378; }
+  .role-tag.hr { background: #f3e5f5; color: #7b1fa2; }
+
+  .bubble {
+    position: relative;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.48;
+    word-break: break-word;
+    background: var(--wx-white);
+    color: #181818;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.05);
+  }
+  .msg-row.me .bubble {
+    background: var(--wx-green);
+  }
+  .bubble.fatal {
+    background: #95ec69;
+    box-shadow: 0 0 0 2px rgba(255, 59, 48, 0.75);
+  }
+  .bubble.boss-msg {
+    background: #fff;
+    border: 1px solid rgba(255, 59, 48, 0.22);
+  }
+  .bubble::before {
+    content: "";
+    position: absolute;
+    top: 12px;
+    width: 0;
+    height: 0;
+    border: 5px solid transparent;
+  }
+  .msg-row:not(.me) .bubble::before {
+    left: -9px;
+    border-right-color: var(--wx-white);
+  }
+  .msg-row.me .bubble::before {
+    right: -9px;
+    border-left-color: var(--wx-green);
+  }
+
+  /* 红包气泡 */
+  .redpacket-bubble {
+    background: linear-gradient(135deg, #fa9d3b, #ee7725);
+    color: #fff;
+    border-radius: 8px;
+    padding: 10px 12px;
+    min-width: 195px;
+    box-shadow: 0 3px 10px rgba(238, 119, 37, 0.3);
+  }
+  .rp-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .rp-icon {
+    width: 34px;
+    height: 38px;
+    background: #d93025;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 800;
+    color: #ffdf7e;
+    flex-shrink: 0;
+  }
+  .rp-title { font-size: 14px; font-weight: 600; }
+  .rp-sub { font-size: 11px; opacity: .9; margin-top: 2px; }
+  .rp-foot {
+    margin-top: 8px;
+    padding-top: 5px;
+    border-top: 1px solid rgba(255,255,255,0.22);
+    font-size: 10px;
+    opacity: .85;
+  }
+
+  /* 底部选项区（单手极简三选一） */
+  .choice-panel {
+    background: #f7f7f7;
+    border-top: 1px solid #dcdcdc;
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+    flex-shrink: 0;
+    z-index: 25;
+    transition: all .25s;
+  }
+  .choice-hint {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .round-pill {
+    background: #111;
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+  }
+  .choice-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .choice-btn {
+    width: 100%;
+    text-align: left;
+    background: #ffffff;
+    border: 1.5px solid #e2e2e2;
+    border-radius: 12px;
+    padding: 11px 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    transition: transform .12s, border-color .15s, background .15s, box-shadow .15s;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+  }
+  .choice-btn:active {
+    transform: scale(0.98);
+    background: #f0fff0;
+    border-color: #07c160;
+  }
+  .choice-btn:hover {
+    border-color: #07c160;
+    box-shadow: 0 4px 12px rgba(7, 193, 96, 0.14);
+  }
+  .choice-btn:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .choice-badge {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+    margin-top: 1px;
+  }
+  .badge-a { background: #fff0f0; color: #e53935; }
+  .badge-b { background: #e8f4ff; color: #1976d2; }
+  .badge-c { background: #f3e8ff; color: #7b1fa2; }
+  .choice-text {
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: #181818;
+    font-weight: 500;
+  }
+  .choice-sub {
+    display: block;
+    font-size: 11px;
+    color: #888;
+    margin-top: 2px;
+    font-weight: 400;
+  }
+
+  .waiting-bar {
+    text-align: center;
+    padding: 18px 8px;
+    font-size: 13px;
+    color: #777;
+    display: none;
+  }
+  .waiting-bar.show { display: block; }
+
+  /* 抖音小站原生右侧悬浮栏 */
+  .dy-sidebar {
+    position: absolute;
+    right: 8px;
+    bottom: 245px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    z-index: 30;
+    pointer-events: auto;
+    transition: opacity .25s;
+  }
+  .stage-wrap.clean-mode .dy-sidebar,
+  .stage-wrap.clean-mode .dy-badge-pill {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .dy-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #fff;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.45);
+  }
+  .dy-circle {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(20, 20, 25, 0.58);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    border: 1px solid rgba(255,255,255,0.18);
+    transition: transform .15s;
+  }
+  .dy-action:active .dy-circle { transform: scale(1.18); }
+  .dy-action.liked .dy-circle { color: var(--dy-pink); background: rgba(254, 44, 85, 0.2); border-color: var(--dy-pink); }
+  .dy-count {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #222;
+    background: rgba(255,255,255,0.78);
+    padding: 1px 6px;
+    border-radius: 8px;
+    text-shadow: none;
+  }
+  .dy-badge-pill {
+    position: absolute;
+    left: 10px;
+    top: 84px;
+    z-index: 14;
+    background: rgba(18, 18, 22, 0.72);
+    color: #fff;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    backdrop-filter: blur(6px);
+    pointer-events: none;
+    transition: opacity .25s;
+  }
+  .dy-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--dy-cyan);
+    box-shadow: 0 0 6px var(--dy-cyan);
+  }
+
+  /* 结局晒图卡片弹窗 */
+  .ending-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 12, 18, 0.84);
+    backdrop-filter: blur(8px);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .3s ease;
+  }
+  .ending-overlay.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .ending-card {
+    width: 100%;
+    background: linear-gradient(160deg, #1c1f2b 0%, #12141c 100%);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 22px;
+    padding: 20px 18px 18px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    transform: translateY(18px) scale(0.96);
+    transition: transform .35s cubic-bezier(.22, 1, .36, 1);
+  }
+  .ending-overlay.show .ending-card {
+    transform: translateY(0) scale(1);
+  }
+  .ending-stamp {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    padding: 4px 10px;
+    border: 2px solid #ffcf5c;
+    color: #ffcf5c;
+    font-weight: 900;
+    font-size: 16px;
+    border-radius: 8px;
+    transform: rotate(10deg);
+    letter-spacing: 1px;
+  }
+  .ending-stamp.fail { border-color: #ff5252; color: #ff5252; }
+  .ending-stamp.epic { border-color: #25f4ee; color: #25f4ee; }
+
+  .ending-kicker {
+    font-size: 11px;
+    color: var(--dy-cyan);
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+  .ending-title {
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1.25;
+    margin: 0 65px 10px 0;
+  }
+  .ending-desc {
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: rgba(255,255,255,0.86);
+    background: rgba(255,255,255,0.06);
+    padding: 12px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+  .ending-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .stat-box {
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .stat-val {
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffcf5c;
+  }
+  .stat-lbl {
+    font-size: 10px;
+    color: rgba(255,255,255,0.58);
+    margin-top: 2px;
+  }
+  .comment-hook {
+    background: rgba(254, 44, 85, 0.14);
+    border: 1px dashed rgba(254, 44, 85, 0.45);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: #ff9eb0;
+    margin-bottom: 14px;
+    line-height: 1.45;
+  }
+  .ending-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .btn-primary {
+    flex: 1.4;
+    background: linear-gradient(90deg, #fe2c55, #ff5e62);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-secondary {
+    flex: 1;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 12px;
+    padding: 12px 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .dex-bar {
+    margin-top: 12px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.55);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* 轻提示 Toast */
+  .toast {
+    position: absolute;
+    top: 90px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: rgba(0,0,0,0.82);
+    color: #fff;
+    font-size: 12px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    z-index: 80;
+    opacity: 0;
+    pointer-events: none;
+    transition: all .25s;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* 屏幕震动特效 */
+  .shake {
+    animation: screenShake 0.35s ease;
+  }
+  @keyframes screenShake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-4px, 2px); }
+    40% { transform: translate(4px, -2px); }
+    60% { transform: translate(-3px, -1px); }
+    80% { transform: translate(3px, 1px); }
+  }
+</style>
+</head>
+<body>
+
+<div class="desktop-toolbar">
+  <button class="desk-btn active" id="toggleShellBtn">抖音小站壳：开</button>
+  <button class="desk-btn" id="toggleSoundDeskBtn">音效：开</button>
+  <button class="desk-btn" id="restartDeskBtn">重开一局</button>
+</div>
+
+<div class="stage-wrap" id="stageWrap">
+  <!-- 状态栏 -->
+  <div class="status-bar" id="statusBar">
+    <span>17:59</span>
+    <span>5G 🔋 12%</span>
+  </div>
+
+  <!-- 微信顶部栏 -->
+  <div class="wx-header" id="wxHeader">
+    <div class="wx-back">
+      <span>‹</span>
+      <span class="wx-unread-badge" id="unreadBadge">99+</span>
+    </div>
+    <div class="wx-title-box">
+      <div class="wx-title" id="groupTitle">星辰科技-全员大群(386)</div>
+      <div class="wx-typing" id="typingStatus">
+        <span>王总(CEO) 正在输入中</span>
+        <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
+      </div>
+    </div>
+    <div class="wx-header-right">
+      <button class="mini-icon-btn" id="soundBtn" title="开关音效">🔊</button>
+      <button class="mini-icon-btn" id="resetBtn" title="重玩">↻</button>
+    </div>
+  </div>
+
+  <!-- 抖音小站标识 -->
+  <div class="dy-badge-pill">
+    <span class="dy-dot"></span>
+    <span>抖音小站 · 互动试玩</span>
+  </div>
+
+  <!-- 危机倒计时条 -->
+  <div class="crisis-bar" id="crisisBar">
+    <div class="crisis-top">
+      <span class="crisis-label"><span class="pulse-dot"></span><span id="crisisText">已超 2 分钟无法撤回！老板正在打字…</span></span>
+      <span class="crisis-timer" id="timerText">10.0s</span>
+    </div>
+    <div class="timer-track">
+      <div class="timer-fill" id="timerFill"></div>
+    </div>
+  </div>
+
+  <!-- 聊天记录 -->
+  <div class="chat-scroll" id="chatScroll"></div>
+
+  <!-- 抖音原生右侧悬浮栏 -->
+  <div class="dy-sidebar">
+    <div class="dy-action" id="likeBtn">
+      <div class="dy-circle">♥</div>
+      <span class="dy-count" id="likeCount">12.8w</span>
+    </div>
+    <div class="dy-action" id="commentBtn">
+      <div class="dy-circle">💬</div>
+      <span class="dy-count">3.4w</span>
+    </div>
+    <div class="dy-action" id="shareBtn">
+      <div class="dy-circle">↗</div>
+      <span class="dy-count">8.9w</span>
+    </div>
+  </div>
+
+  <!-- 底部操作区 -->
+  <div class="choice-panel" id="choicePanel">
+    <div class="choice-hint">
+      <span id="promptHint">⚡ 极限救场！单手选一句立刻发出去：</span>
+      <span class="round-pill" id="roundPill">第 1 / 3 回合</span>
+    </div>
+    <div class="choice-list" id="choiceList"></div>
+    <div class="waiting-bar" id="waitingBar">对方正在疯狂输出中，请屏住呼吸…</div>
+  </div>
+
+  <!-- 结局卡片 -->
+  <div class="ending-overlay" id="endingOverlay">
+    <div class="ending-card">
+      <div class="ending-stamp" id="endingStamp">SSS</div>
+      <div class="ending-kicker" id="endingKicker">解锁隐藏彩蛋结局</div>
+      <h2 class="ending-title" id="endingTitle">首席诚实官</h2>
+      <div class="ending-desc" id="endingDesc"></div>
+      <div class="ending-stats">
+        <div class="stat-box">
+          <div class="stat-val" id="statSurvive">99%</div>
+          <div class="stat-lbl">保住饭碗率</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statBeat">击败 96%</div>
+          <div class="stat-lbl">全国打工人</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statTime">4.2s</div>
+          <div class="stat-lbl">平均手速</div>
+        </div>
+      </div>
+      <div class="comment-hook" id="commentHook"></div>
+      <div class="ending-actions">
+        <button class="btn-primary" id="playAgainBtn">再救一次（刷全结局）</button>
+        <button class="btn-secondary" id="copyResultBtn">复制战绩晒评</button>
+      </div>
+      <div class="dex-bar">
+        <span id="dexProgress">结局图鉴：1 / 7 已解锁</span>
+        <span>下一集预告：《家长群发错图》</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(() => {
+  // === 轻量 Web Audio 音效合成（零外部资源依赖） ===
+  let soundOn = true;
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function playTone(freq, dur = 0.08, type = 'sine', gainVal = 0.07, delay = 0) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(gainVal, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+  const sfx = {
+    msg() { playTone(880, 0.07, 'sine', 0.06); playTone(1174, 0.09, 'sine', 0.05, 0.06); },
+    send() { playTone(620, 0.06, 'triangle', 0.06); },
+    boss() { playTone(220, 0.14, 'sawtooth', 0.05); playTone(185, 0.18, 'sawtooth', 0.05, 0.1); },
+    tick() { playTone(980, 0.03, 'square', 0.025); },
+    win() { playTone(523, 0.1, 'triangle', 0.07); playTone(659, 0.1, 'triangle', 0.07, 0.1); playTone(784, 0.18, 'triangle', 0.08, 0.2); },
+    fail() { playTone(310, 0.16, 'sawtooth', 0.06); playTone(230, 0.28, 'sawtooth', 0.06, 0.16); }
+  };
+
+  // === 角色定义 ===
+  const ACTORS = {
+    me: { name: '小张(我)', avatar: '😅', cls: 'me' },
+    boss: { name: '王总(CEO)', avatar: '👨‍🦲', cls: 'boss', tag: '群主', tagCls: 'boss' },
+    hr: { name: 'Lisa(HR总监)', avatar: '👩‍💼', cls: 'hr', tag: '管理员', tagCls: 'hr' },
+    mei: { name: '产品-小美', avatar: '👀', cls: 'colleague1' },
+    qiang: { name: '前端-阿强', avatar: '💻', cls: 'colleague2' },
+    lao: { name: '测试-老李', avatar: '🍉', cls: 'colleague3' }
+  };
+
+  // === 剧情树 & 7大彩蛋结局 ===
+  const ENDINGS = {
+    honest: {
+      id: 'honest',
+      stamp: 'SSS',
+      stampCls: 'epic',
+      kicker: '👑 隐藏神结局 · 全网仅 4% 解锁',
+      title: '被提拔为「首席诚实官」',
+      desc: '全群死寂 10 秒后，王总发来一个 888 元专属红包：“全公司 386 个人天天拍我马屁，只有你敢说实话！明天调你做我特别助理，第一件事——帮我挑顶显年轻的假发。”',
+      survive: '200%',
+      beat: '击败 96%',
+      hook: '🔥 评论区热议：这波“真诚必杀技”居然真能反向升职？晒出你打出的结局称号！',
+      good: true
+    },
+    hacker: {
+      id: 'hacker',
+      stamp: 'S',
+      stampCls: 'epic',
+      kicker: '🕵️ 影帝级公关结局',
+      title: '全员深信你被黑客盗号',
+      desc: '你演得实在太逼真，王总不仅没怪你，还私聊转你 500 块买杀毒软件，并连夜拉响全司信息安全警报——运维部今晚全员通宵查“卤蛋木马”，只有你准点下班。',
+      survive: '100%',
+      beat: '击败 88%',
+      hook: '😂 评论区热议：运维部兄弟连夜上线骂人了！有人打出比这更离谱的逃生路线吗？',
+      good: true
+    },
+    cat: {
+      id: 'cat',
+      stamp: 'S+',
+      stampCls: '',
+      kicker: '🐱 萌宠救主结局',
+      title: '你的猫成功签约当吉祥物',
+      desc: '王总看到你甩出来的猫主子照片瞬间破防：“这橘猫眼神跟我年轻时一模一样！”当场拍板签约你家猫当公司品牌官，月薪 3000 罐头，你负责免费接送它上班。',
+      survive: '120%',
+      beat: '击败 91%',
+      hook: '🐾 评论区热议：好家伙，干不过公司，干脆让猫替我打工！你选的是哪条线？',
+      good: true
+    },
+    uprising: {
+      id: 'uprising',
+      stamp: 'SS',
+      stampCls: 'epic',
+      kicker: '🔥 职场传奇结局',
+      title: '全员起义！周五取消晚会',
+      desc: '你硬刚完最后一句话，全群鸦雀无声 5 秒后，47 个同事同时刷屏“其实我也觉得周五 6 点开会没必要”。王总破天荒发了句“行吧，今天都早点回家”，你一战封神！',
+      survive: '95%',
+      beat: '击败 93%',
+      hook: '🫡 评论区热议：全体打工人起立敬礼！但现实里真敢点这个选项的有几个？',
+      good: true
+    },
+    nplus1: {
+      id: 'nplus1',
+      stamp: 'A',
+      stampCls: '',
+      kicker: '💰 意外致富结局',
+      title: '喜提 2N 大礼包直飞大理',
+      desc: 'HR 总监火速拉了个 3 人小群《友好协商沟通》。因王总在 386 人大群情绪失控直接放话开除，法务连夜建议按 2N 赔付。明天不用早起，你已经在看去大理的机票了！',
+      survive: '0%(但有钱)',
+      beat: '击败 82%',
+      hook: '✈️ 评论区热议：塞翁失马焉知非福！换你愿意拿 2N 换这一场社死吗？',
+      good: true
+    },
+    rollking: {
+      id: 'rollking',
+      stamp: 'B',
+      stampCls: '',
+      kicker: '🤡 搬起石头砸自己脚',
+      title: '圆场太猛，喜提每日 8 点晨会',
+      desc: '你凭三寸不烂之舌硬把“发光卤蛋”圆成了“佛光普照的商业灯塔”。王总龙颜大悦，决定以后每天早上 8:00 单独叫你进办公室头脑风暴，风雨无阻……',
+      survive: '100%(生不如死)',
+      beat: '击败 54%',
+      hook: '😭 评论区热议：保住了工作，丢了睡眠！马屁拍过头反而更惨哈哈哈！',
+      good: false
+    },
+    timeout: {
+      id: 'timeout',
+      stamp: '社死',
+      stampCls: 'fail',
+      kicker: '💀 超时装死结局',
+      title: '假装没信号，老板亲自来敲工位',
+      desc: '你在 10 秒倒计时里手抖到没点出任何回复，直接锁屏假装去上厕所。3 分钟后，一颗极具辨识度的发光大脑袋探过你的工位隔板：“小张，咱俩聊聊卤蛋的事？”',
+      survive: '1%',
+      beat: '击败 12%',
+      hook: '💀 评论区热议：手速太慢直接当场社死！重来一局，看看你能活过第几回合？',
+      good: false
+    }
+  };
+
+  // === 三回合交互节点 ===
+  const SCENES = {
+    r1: {
+      round: 1,
+      crisisText: '已超 2 分钟无法撤回！王总正在输入中…',
+      typing: '王总(CEO) 正在输入中',
+      hint: '⚡ 第 1 关：趁王总消息发出来前，快补发一句！',
+      choices: [
+        {
+          badge: 'A 甩锅',
+          badgeCls: 'badge-a',
+          text: '不好意思！刚才我家猫踩键盘，还误触了语音转文字！🐱',
+          sub: '经典甩锅流 · 赌王总喜欢小动物',
+          next: 'r2_cat'
+        },
+        {
+          badge: 'B 装盗号',
+          badgeCls: 'badge-b',
+          text: '【安全提醒】本人微信疑被盗号！兼职刷单日入500加V：wx888…',
+          sub: '影帝演技流 · 强行伪装成骗子',
+          next: 'r2_hack'
+        },
+        {
+          badge: 'C 强行圆',
+          badgeCls: 'badge-c',
+          text: '发太快漏了下半句：有病的是我！王总的智慧之光让我太感动了！',
+          sub: '高情商彩虹屁 · 只要我不尴尬',
+          next: 'r2_praise'
+        }
+      ]
+    },
+
+    r2_cat: {
+      round: 2,
+      preMsgs: [
+        { actor: 'qiang', text: '？？？你家猫还会看 PPT 顺便点评发型？', delay: 450 },
+        { actor: 'boss', text: '@小张 你家猫用的是哪家大模型？说话这么有针对性，你现在把猫的照片发群里我看看。', delay: 1100, isBoss: true }
+      ],
+      crisisText: '王总亲自 @ 你要证据！全群 386 双眼睛盯着…',
+      typing: '王总(CEO)、产品-小美 正在输入中',
+      hint: '🔥 第 2 关：王总盯上你家猫了，你怎么接招？',
+      choices: [
+        {
+          badge: 'A 发猫照',
+          badgeCls: 'badge-a',
+          text: '[图片：一只秃顶橘猫生无可恋盯屏幕.jpg] 它真就长这样，跟我一样加班加的！',
+          sub: '用魔法打败魔法 · 萌混过关',
+          next: 'r3_cat_win'
+        },
+        {
+          badge: 'B 拉同事',
+          badgeCls: 'badge-b',
+          text: '其实猫是阿强帮我养的，刚才他拿我手机试语音输入法！@前端-阿强',
+          sub: '死道友不死贫道 · 祸水东引',
+          next: 'r3_hr_chaos'
+        },
+        {
+          badge: 'C 突然摊牌',
+          badgeCls: 'badge-c',
+          text: '算了不装了王总，确实是我发的，周五 18:00 临时开会大家真的顶不住了。',
+          sub: '不演了 · 正面直球对决',
+          next: 'r3_straight'
+        }
+      ]
+    },
+
+    r2_hack: {
+      round: 2,
+      preMsgs: [
+        { actor: 'mei', text: '哈哈哈哈谁家盗号先骂老板像卤蛋再发刷单广告啊！', delay: 450 },
+        { actor: 'boss', text: '@小张 骗子怎么知道我今天刚理了发、下午刚讲完 PPT？你演给我看呢？', delay: 1150, isBoss: true }
+      ],
+      crisisText: '演技快穿帮了！王总已经开始怀疑…',
+      typing: '王总(CEO)、Lisa(HR总监) 正在输入中',
+      hint: '🎭 第 2 关：骗子人设摇摇欲坠，必须继续加戏！',
+      choices: [
+        {
+          badge: 'A 演到底',
+          badgeCls: 'badge-b',
+          text: '【自动回复】哈喽王总，我是专业黑客，你的会议室摄像头我也看得到，V我50解绑。',
+          sub: '疯狂加码 · 往信息安全事故上引',
+          next: 'r3_hack_win'
+        },
+        {
+          badge: 'B 滑跪认错',
+          badgeCls: 'badge-a',
+          text: '王总我错了！那条是发给我发小的，我发小也姓王也秃头，真的不是说您！',
+          sub: '无中生友 · 越描越黑警告',
+          next: 'r3_hr_chaos'
+        },
+        {
+          badge: 'C 假装发红包',
+          badgeCls: 'badge-c',
+          text: '各位别信！刚才确实被盗号了，为了赔罪我请全群喝奶茶（假装手机死机中）',
+          sub: '破财消灾 · 但全群有386人',
+          next: 'r3_praise_trap'
+        }
+      ]
+    },
+
+    r2_praise: {
+      round: 2,
+      preMsgs: [
+        { actor: 'lao', text: '这都能硬圆回来？我愿称你为公司第一公关 [大拇指]', delay: 450 },
+        { actor: 'boss', text: '@小张 行，嘴挺利索。那你当着 386 个人面展开说说，我的头发到底哪里像“发光的卤蛋”？', delay: 1150, isBoss: true }
+      ],
+      crisisText: '全群吃瓜人数突破 300！王总让你现场展开讲…',
+      typing: '王总(CEO) 正在输入中',
+      hint: '🎙️ 第 2 关：全员静音吃瓜，快接住这记绝杀提问！',
+      choices: [
+        {
+          badge: 'A 极致马屁',
+          badgeCls: 'badge-c',
+          text: '卤蛋代表外圆内实、香气四溢！发光代表您如灯塔般照亮公司 Q4 业绩！',
+          sub: '拍马屁拍到外太空',
+          next: 'r3_praise_trap'
+        },
+        {
+          badge: 'B 灵魂反问',
+          badgeCls: 'badge-a',
+          text: '王总您自己摸着良心说，咱这周五 6 点开 2 小时务虚会，是不是确实该优化下？',
+          sub: '借题发挥 · 替全群发声',
+          next: 'r3_straight'
+        },
+        {
+          badge: 'C 反向诚恳',
+          badgeCls: 'badge-b',
+          text: '王总我实话实说：您讲业务其实很有干货，就是开会太拖堂了，私下吐槽被我手滑发出去了，我认罚。',
+          sub: '不卑不亢 · 成年人真诚打法',
+          next: 'r3_honest_check'
+        }
+      ]
+    },
+
+    // === 第 3 回合（终局决断） ===
+    r3_cat_win: {
+      round: 3,
+      preMsgs: [
+        { actor: 'mei', text: '救命这橘猫头顶真的秃了一块哈哈哈哈！', delay: 450 },
+        { actor: 'boss', text: '……等等，这猫看着怎么莫名有点帅？@小张 它平时脾气大吗？', delay: 1150, isBoss: true }
+      ],
+      crisisText: '决胜时刻！王总居然对你的猫心动了…',
+      typing: '王总(CEO) 正在输入中',
+      hint: '🏁 终极回合：把握这波千载难逢的转机！',
+      choices: [
+        {
+          badge: 'A 顺势推销',
+          badgeCls: 'badge-a',
+          text: '特别温顺！就爱在工位监工，王总要不让它来公司当形象大使，只要罐头不要五险！',
+          sub: '把锅变成商业合作',
+          ending: 'cat'
+        },
+        {
+          badge: 'B 真诚补刀',
+          badgeCls: 'badge-b',
+          text: '其实猫是假的，我就是觉得周五晚会太晚了想早点回家喂猫，抱歉王总。',
+          sub: '反转真诚流',
+          ending: 'honest'
+        },
+        {
+          badge: 'C 趁机提薪',
+          badgeCls: 'badge-c',
+          text: '脾气大得很，除非我下个月涨薪 3000 给它换进口猫粮，否则它明天还踩键盘。',
+          sub: '富贵险中求',
+          ending: 'nplus1'
+        }
+      ]
+    },
+
+    r3_hack_win: {
+      round: 3,
+      preMsgs: [
+        { actor: 'qiang', text: '卧槽！真连公司摄像头了？！运维快查内网！', delay: 450 },
+        { actor: 'boss', text: '@运维-老赵 马上断内网查木马！@小张 你现在用手机还能看到消息吗？', delay: 1150, isBoss: true }
+      ],
+      crisisText: '运维部全员已炸锅！最后 1 句定胜负！',
+      typing: '王总(CEO)、运维-老赵 正在输入中',
+      hint: '🏁 终极回合：收尾封神还是露馅翻车？',
+      choices: [
+        {
+          badge: 'A 完美收官',
+          badgeCls: 'badge-b',
+          text: '王总我刚找回密码踢掉骗子了！太吓人了，幸好我及时改密没泄露公司机密！',
+          sub: '化险为夷 · 反立一功',
+          ending: 'hacker'
+        },
+        {
+          badge: 'B 玩脱了',
+          badgeCls: 'badge-a',
+          text: '【黑客】顺便提醒王总，周五 18:00 别开会了，不然我把你去年年会唱《孤勇者》视频发大群。',
+          sub: '极致作死 · 看看谁先眨眼',
+          ending: 'uprising'
+        },
+        {
+          badge: 'C 良心发现',
+          badgeCls: 'badge-c',
+          text: '别查了别查了！运维哥对不起，其实是我手滑发错群装盗号的，我明天请大家喝咖啡…',
+          sub: '保住运维兄弟的头发',
+          ending: 'nplus1'
+        }
+      ]
+    },
+
+    r3_straight: {
+      round: 3,
+      preMsgs: [
+        { actor: 'hr', text: '@小张 请注意在全员大群的发言规范，有问题可以走内部反馈渠道。', delay: 500 },
+        { actor: 'boss', text: '有意思。@小张 既然你把话挑明了，那你现在给个态度：你打算怎么办？', delay: 1200, isBoss: true }
+      ],
+      crisisText: '王总 + HR 总监双双下场！空气已凝固…',
+      typing: '王总(CEO)、Lisa(HR总监) 正在输入中',
+      hint: '🏁 终极回合：全公司都在看你最后怎么回！',
+      choices: [
+        {
+          badge: 'A 替全员发声',
+          badgeCls: 'badge-a',
+          text: '我为措辞不当道歉，但周五 6 点开 2 小时没有结论的会确实消耗士气——同意的同事扣 1。',
+          sub: '赌一把民心所向',
+          ending: 'uprising'
+        },
+        {
+          badge: 'B 有理有据',
+          badgeCls: 'badge-b',
+          text: '我刚把今天会议核心结论整理成了 3 行文字发您私聊了，1 分钟就能看完，大家就能准点下班。',
+          sub: '用专业方案反杀',
+          ending: 'honest'
+        },
+        {
+          badge: 'C 优雅提桶',
+          badgeCls: 'badge-c',
+          text: '我态度很明确：如果公司觉得说真话就要走人，请 Lisa 走合法合规流程，我随时配合。',
+          sub: '手握劳动法 · 气场两米八',
+          ending: 'nplus1'
+        }
+      ]
+    },
+
+    r3_honest_check: {
+      round: 3,
+      preMsgs: [
+        { actor: 'mei', text: '小张这波情商拉满了，既认错又点出了痛点…', delay: 500 },
+        { actor: 'boss', text: '嗯…你倒是第一个敢在大群里直接指出我开会拖堂的。那你顺便说说，我这发型真那么显老？', delay: 1250, isBoss: true }
+      ],
+      crisisText: '王总语气突然软了！致命送命题来了…',
+      typing: '王总(CEO) 正在输入中',
+      hint: '🏁 终极回合：选对直接升职，选错重回地狱！',
+      choices: [
+        {
+          badge: 'A 真诚建议',
+          badgeCls: 'badge-b',
+          text: '实话实说：换个利落的寸头比中间留几缕精神十倍！回头我发您两张参考图。',
+          sub: '顶级真诚 · 直击痛点',
+          ending: 'honest'
+        },
+        {
+          badge: 'B 疯狂找补',
+          badgeCls: 'badge-c',
+          text: '一点都不老！您那是强者的标志，乔布斯和贝索斯都没您有气质！',
+          sub: '又滑回彩虹屁陷阱',
+          ending: 'rollking'
+        },
+        {
+          badge: 'C 顺势下班',
+          badgeCls: 'badge-a',
+          text: '发型这事周一再聊，现在 18:02 了王总，要不咱今天先散会？',
+          sub: '精准控场 · 冲刺下班',
+          ending: 'uprising'
+        }
+      ]
+    },
+
+    r3_praise_trap: {
+      round: 3,
+      preMsgs: [
+        { actor: 'lao', text: '好家伙，全群都被你的马屁震麻了…', delay: 450 },
+        { actor: 'boss', text: '哈哈哈哈行，看你这么懂我、脑子又转得这么快，我突然有个好主意。', delay: 1150, isBoss: true }
+      ],
+      crisisText: '警报！王总笑得有点不对劲…',
+      typing: '王总(CEO) 正在输入中',
+      hint: '🏁 终极回合：接住王总的“好主意”！',
+      choices: [
+        {
+          badge: 'A 顺杆爬',
+          badgeCls: 'badge-c',
+          text: '随时听候王总差遣！只要能跟您学习，每天早来一小时我都愿意！',
+          sub: '卷王附体 · 小心求锤得锤',
+          ending: 'rollking'
+        },
+        {
+          badge: 'B 急刹车',
+          badgeCls: 'badge-b',
+          text: '王总别折煞我了，其实我刚才都是编的，我真就只是想 6 点准点下班，您大人有大量饶了我吧！',
+          sub: '反差萌真诚求饶',
+          ending: 'honest'
+        },
+        {
+          badge: 'C 拒绝加班',
+          badgeCls: 'badge-a',
+          text: '如果是加活儿的话我申请撤回刚才的马屁，咱直接谈赔偿吧王总。',
+          sub: '绝不内耗 · 反向拿捏',
+          ending: 'nplus1'
+        }
+      ]
+    },
+
+    r3_hr_chaos: {
+      round: 3,
+      preMsgs: [
+        { actor: 'qiang', text: '？？？关我屁事啊！我人在工位坐，锅从天上来！', delay: 450 },
+        { actor: 'hr', text: '@小张 你现在来一下 3 楼小会议室，王总和我都等你。', delay: 1150 }
+      ],
+      crisisText: 'HR 直接喊你去 3 楼小会议室！最后挣扎！',
+      typing: 'Lisa(HR总监)、王总(CEO) 正在输入中',
+      hint: '🏁 终极回合：进会议室前，在大群留最后一句话！',
+      choices: [
+        {
+          badge: 'A 亮出底牌',
+          badgeCls: 'badge-a',
+          text: '好的马上到，顺便带上了我这半年的加班记录和录音笔，咱们友好协商哈。',
+          sub: '劳动法护体 · 直接谈 2N',
+          ending: 'nplus1'
+        },
+        {
+          badge: 'B 死撑到底',
+          badgeCls: 'badge-b',
+          text: '去之前我再强调一遍：刚才真是被盗号了！你们看我电脑右下角还在弹木马窗口！',
+          sub: '赌最后 1% 翻盘',
+          ending: 'hacker'
+        },
+        {
+          badge: 'C 放飞自我',
+          badgeCls: 'badge-c',
+          text: '去就去！反正走之前我替大伙说一句：周五 6 点开周会纯属形式主义！',
+          sub: '引爆全群共鸣',
+          ending: 'uprising'
+        }
+      ]
+    }
+  };
+
+  // === 状态管理 ===
+  const chatScroll = document.getElementById('chatScroll');
+  const choiceList = document.getElementById('choiceList');
+  const waitingBar = document.getElementById('waitingBar');
+  const crisisBar = document.getElementById('crisisBar');
+  const crisisText = document.getElementById('crisisText');
+  const timerText = document.getElementById('timerText');
+  const timerFill = document.getElementById('timerFill');
+  const typingStatus = document.getElementById('typingStatus');
+  const promptHint = document.getElementById('promptHint');
+  const roundPill = document.getElementById('roundPill');
+  const wxHeader = document.getElementById('wxHeader');
+  const statusBar = document.getElementById('statusBar');
+  const endingOverlay = document.getElementById('endingOverlay');
+  const stageWrap = document.getElementById('stageWrap');
+  const toastEl = document.getElementById('toast');
+
+  let timerHandle = null;
+  let timeLeft = 10.0;
+  let roundStartAt = 0;
+  let reactionTimes = [];
+  let currentEnding = null;
+  let busy = false;
+  const unlocked = new Set(JSON.parse(localStorage.getItem('dy_wronggroup_endings') || '[]'));
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+
+  function shakeScreen() {
+    stageWrap.classList.remove('shake');
+    void stageWrap.offsetWidth;
+    stageWrap.classList.add('shake');
+  }
+
+  function scrollToBottom() {
+    requestAnimationFrame(() => {
+      chatScroll.scrollTop = chatScroll.scrollHeight;
+    });
+  }
+
+  function addSysMsg(text, isAlert = false) {
+    const div = document.createElement('div');
+    div.className = 'sys-msg' + (isAlert ? ' alert' : '');
+    div.textContent = text;
+    chatScroll.appendChild(div);
+    scrollToBottom();
+  }
+
+  function addMsg(actorKey, text, opts = {}) {
+    const actor = ACTORS[actorKey];
+    const row = document.createElement('div');
+    row.className = 'msg-row' + (actorKey === 'me' ? ' me' : '');
+
+    const av = document.createElement('div');
+    av.className = 'avatar ' + actor.cls;
+    av.textContent = actor.avatar;
+
+    const body = document.createElement('div');
+    body.className = 'msg-body';
+
+    if (actorKey !== 'me') {
+      const name = document.createElement('div');
+      name.className = 'sender-name';
+      name.innerHTML = actor.tag
+        ? `<span class="role-tag ${actor.tagCls}">${actor.tag}</span><span>${actor.name}</span>`
+        : `<span>${actor.name}</span>`;
+      body.appendChild(name);
+    }
+
+    if (opts.redpacket) {
+      const rp = document.createElement('div');
+      rp.className = 'redpacket-bubble';
+      rp.innerHTML = `
+        <div class="rp-top">
+          <div class="rp-icon">¥</div>
+          <div>
+            <div class="rp-title">${opts.redpacket.title}</div>
+            <div class="rp-sub">${opts.redpacket.sub}</div>
+          </div>
+        </div>
+        <div class="rp-foot">专属红包 · 仅小张可领取</div>
+      `;
+      body.appendChild(rp);
+    } else {
+      const bub = document.createElement('div');
+      bub.className = 'bubble' + (opts.fatal ? ' fatal' : '') + (opts.isBoss ? ' boss-msg' : '');
+      bub.textContent = text;
+      body.appendChild(bub);
+    }
+
+    row.appendChild(av);
+    row.appendChild(body);
+    chatScroll.appendChild(row);
+    scrollToBottom();
+  }
+
+  function setTyping(text) {
+    if (!text) {
+      typingStatus.innerHTML = `<span style="color:#07c160;font-weight:500;">386人在线</span>`;
+      return;
+    }
+    typingStatus.innerHTML = `<span>${text}</span><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>`;
+  }
+
+  function stopTimer() {
+    if (timerHandle) {
+      clearInterval(timerHandle);
+      timerHandle = null;
+    }
+  }
+
+  function startTimer(seconds = 10.0) {
+    stopTimer();
+    timeLeft = seconds;
+    roundStartAt = performance.now();
+    timerText.classList.remove('urgent');
+    updateTimerUI();
+
+    let lastWhole = Math.ceil(timeLeft);
+    timerHandle = setInterval(() => {
+      timeLeft = Math.max(0, timeLeft - 0.1);
+      updateTimerUI();
+      const curWhole = Math.ceil(timeLeft);
+      if (timeLeft <= 3.5 && curWhole !== lastWhole && curWhole > 0) {
+        timerText.classList.add('urgent');
+        sfx.tick();
+      }
+      lastWhole = curWhole;
+      if (timeLeft <= 0) {
+        stopTimer();
+        triggerTimeoutEnding();
+      }
+    }, 100);
+  }
+
+  function updateTimerUI() {
+    timerText.textContent = timeLeft.toFixed(1) + 's';
+    timerFill.style.width = (timeLeft / 10.0 * 100) + '%';
+  }
+
+  function renderChoices(scene) {
+    choiceList.innerHTML = '';
+    waitingBar.classList.remove('show');
+    promptHint.textContent = scene.hint;
+    roundPill.textContent = `第 ${scene.round} / 3 回合`;
+    crisisText.textContent = scene.crisisText;
+    crisisBar.classList.remove('hidden');
+    setTyping(scene.typing);
+
+    scene.choices.forEach((c) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.innerHTML = `
+        <span class="choice-badge ${c.badgeCls}">${c.badge}</span>
+        <span class="choice-text">${c.text}<span class="choice-sub">${c.sub}</span></span>
+      `;
+      btn.onclick = () => onChoose(c);
+      choiceList.appendChild(btn);
+    });
+
+    startTimer(10.0);
+  }
+
+  function onChoose(choice) {
+    if (busy) return;
+    busy = true;
+    stopTimer();
+    const cost = Math.max(0.3, (performance.now() - roundStartAt) / 1000);
+    reactionTimes.push(cost);
+
+    sfx.send();
+    addMsg('me', choice.text);
+
+    choiceList.innerHTML = '';
+    waitingBar.classList.add('show');
+    crisisBar.classList.add('hidden');
+
+    if (choice.ending) {
+      playEndingSequence(choice.ending);
+      return;
+    }
+
+    const nextScene = SCENES[choice.next];
+    let maxDelay = 0;
+    (nextScene.preMsgs || []).forEach((m) => {
+      maxDelay = Math.max(maxDelay, m.delay);
+      setTimeout(() => {
+        if (m.isBoss) {
+          sfx.boss();
+          shakeScreen();
+        } else {
+          sfx.msg();
+        }
+        addMsg(m.actor, m.text, { isBoss: m.isBoss });
+      }, m.delay);
+    });
+
+    setTimeout(() => {
+      busy = false;
+      renderChoices(nextScene);
+    }, maxDelay + 550);
+  }
+
+  function playEndingSequence(endingKey) {
+    const epilogues = {
+      honest: [
+        { type: 'sys', text: '全群沉默了 10 秒钟…', delay: 450 },
+        { type: 'msg', actor: 'boss', text: '全公司 386 个人，只有你敢对我说真话。明天起调你当我特别助理！', isBoss: true, delay: 1150 },
+        { type: 'msg', actor: 'boss', redpacket: { title: '首席诚实官奖励', sub: '¥888.00 拿去帮我挑假发' }, delay: 1750 }
+      ],
+      hacker: [
+        { type: 'msg', actor: 'boss', text: '虚惊一场！小张别慌，我私聊转你 500 买套正版杀毒软件。', isBoss: true, delay: 750 },
+        { type: 'msg', actor: 'boss', text: '@运维-老赵 今晚通宵排查“卤蛋木马”，辛苦各位！', isBoss: true, delay: 1400 }
+      ],
+      cat: [
+        { type: 'msg', actor: 'boss', text: '成交！就冲这眼神，签你家猫做品牌吉祥物，月薪 3000 罐头！', isBoss: true, delay: 800 },
+        { type: 'msg', actor: 'mei', text: '好家伙，打工人卷不过一只秃顶橘猫 [笑哭]', delay: 1450 }
+      ],
+      uprising: [
+        { type: 'sys', text: '群里突然刷起 47 条 “1” ……', delay: 600 },
+        { type: 'msg', actor: 'qiang', text: '1（其实我也早想说了）', delay: 950 },
+        { type: 'msg', actor: 'boss', text: '……行吧，今天周五的会取消，大家早点回家休息。', isBoss: true, delay: 1650 }
+      ],
+      nplus1: [
+        { type: 'msg', actor: 'hr', text: '已拉你进入小群《关于张同学的友好协商(2N)》，请查看。', delay: 750 },
+        { type: 'msg', actor: 'lao', text: '哥们发财了别忘了发定位，大理洱海边见！', delay: 1450 }
+      ],
+      rollking: [
+        { type: 'msg', actor: 'boss', text: '太感动了！小张，以后每天早 8 点来我办公室陪我头脑风暴，不许请假！', isBoss: true, delay: 850 },
+        { type: 'msg', actor: 'qiang', text: '兄弟保重，你把自己的睡眠彻底聊没了 [蜡烛]', delay: 1500 }
+      ]
+    };
+
+    const seq = epilogues[endingKey] || [];
+    let endAt = 400;
+    seq.forEach((step) => {
+      endAt = Math.max(endAt, step.delay);
+      setTimeout(() => {
+        if (step.type === 'sys') {
+          addSysMsg(step.text);
+        } else {
+          if (step.isBoss) sfx.boss(); else sfx.msg();
+          addMsg(step.actor, step.text || '', { isBoss: step.isBoss, redpacket: step.redpacket });
+        }
+      }, step.delay);
+    });
+
+    setTimeout(() => showEnding(endingKey), endAt + 900);
+  }
+
+  function triggerTimeoutEnding() {
+    if (busy) return;
+    busy = true;
+    choiceList.innerHTML = '';
+    waitingBar.classList.add('show');
+    crisisBar.classList.add('hidden');
+    sfx.boss();
+    shakeScreen();
+    addSysMsg('你手抖超过 10 秒未回复，选择了装死…', true);
+    setTimeout(() => {
+      addMsg('boss', '@小张 怎么不说话了？我走到你工位后面了，转个头。', { isBoss: true });
+      sfx.boss();
+      shakeScreen();
+    }, 650);
+    setTimeout(() => showEnding('timeout'), 1650);
+  }
+
+  function showEnding(key) {
+    const e = ENDINGS[key];
+    currentEnding = e;
+    unlocked.add(e.id);
+    localStorage.setItem('dy_wronggroup_endings', JSON.stringify([...unlocked]));
+
+    wxHeader.classList.remove('danger');
+    statusBar.classList.remove('danger');
+    setTyping('');
+    if (e.good) sfx.win(); else sfx.fail();
+
+    const avg = reactionTimes.length
+      ? (reactionTimes.reduce((a, b) => a + b, 0) / reactionTimes.length).toFixed(1) + 's'
+      : '超时';
+
+    const stampEl = document.getElementById('endingStamp');
+    stampEl.textContent = e.stamp;
+    stampEl.className = 'ending-stamp ' + (e.stampCls || '');
+    document.getElementById('endingKicker').textContent = e.kicker;
+    document.getElementById('endingTitle').textContent = e.title;
+    document.getElementById('endingDesc').textContent = e.desc;
+    document.getElementById('statSurvive').textContent = e.survive;
+    document.getElementById('statBeat').textContent = e.beat;
+    document.getElementById('statTime').textContent = avg;
+    document.getElementById('commentHook').textContent = e.hook;
+    document.getElementById('dexProgress').textContent = `结局图鉴：${unlocked.size} / ${Object.keys(ENDINGS).length} 已解锁`;
+
+    endingOverlay.classList.add('show');
+  }
+
+  // === 开局：0 延迟直接进入社死现场 ===
+  function startGame() {
+    stopTimer();
+    busy = false;
+    reactionTimes = [];
+    currentEnding = null;
+    endingOverlay.classList.remove('show');
+    chatScroll.innerHTML = '';
+    wxHeader.classList.add('danger');
+    statusBar.classList.add('danger');
+
+    addSysMsg('17:57');
+    addMsg('boss', '各位，周五下班前 18:00 临时加一个全员复盘会，大家先看一下我刚发的 86 页 PPT。', { isBoss: true });
+    addMsg('me', '王总那个地中海发型配上今天的PPT，简直像一颗在发光的卤蛋，周五6点还开会真是纯纯有病啊哈哈哈哈', { fatal: true });
+    addSysMsg('你尝试撤回一条消息，但已超过 2 分钟无法撤回', true);
+
+    setTimeout(() => {
+      addMsg('mei', '？？？哥们你发大群了！！');
+      sfx.msg();
+    }, 320);
+
+    setTimeout(() => {
+      addMsg('qiang', '走好兄弟，你工位上那盆多肉能留给我吗 [蜡烛]');
+      sfx.msg();
+      shakeScreen();
+    }, 750);
+
+    renderChoices(SCENES.r1);
+  }
+
+  // === 交互按钮绑定 ===
+  document.getElementById('playAgainBtn').onclick = startGame;
+  document.getElementById('resetBtn').onclick = startGame;
+  document.getElementById('restartDeskBtn').onclick = startGame;
+
+  function toggleSound() {
+    soundOn = !soundOn;
+    document.getElementById('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+    document.getElementById('toggleSoundDeskBtn').textContent = soundOn ? '音效：开' : '音效：关';
+    showToast(soundOn ? '已开启音效' : '已静音');
+  }
+  document.getElementById('soundBtn').onclick = toggleSound;
+  document.getElementById('toggleSoundDeskBtn').onclick = toggleSound;
+
+  let shellOn = true;
+  document.getElementById('toggleShellBtn').onclick = (ev) => {
+    shellOn = !shellOn;
+    stageWrap.classList.toggle('clean-mode', !shellOn);
+    ev.target.textContent = shellOn ? '抖音小站壳：开' : '抖音小站壳：关';
+    ev.target.classList.toggle('active', shellOn);
+  };
+
+  let liked = false;
+  document.getElementById('likeBtn').onclick = () => {
+    liked = !liked;
+    document.getElementById('likeBtn').classList.toggle('liked', liked);
+    document.getElementById('likeCount').textContent = liked ? '12.9w' : '12.8w';
+    if (liked) sfx.msg();
+  };
+  document.getElementById('commentBtn').onclick = () => showToast('热门神评：“我打出让猫打工结局笑死！”');
+  document.getElementById('shareBtn').onclick = () => showToast('已复制抖音小站互动链接，快发给同事测测！');
+
+  document.getElementById('copyResultBtn').onclick = () => {
+    if (!currentEnding) return;
+    const text = `我在抖音小站《发错群了！老板正在输入中…》打出了【${currentEnding.stamp}·${currentEnding.title}】结局（保住饭碗率${currentEnding.survive}，${currentEnding.beat}打工人）！你能活过第几回合？`;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => showToast('战绩已复制，快去评论区晒图！')).catch(() => showToast('已生成战绩文案'));
+    } else {
+      showToast('战绩已生成');
+    }
+  };
+
+  // 启动！
+  startGame();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>春节饭桌生存战：亲戚连环拷问反杀｜抖音小站Demo</title>
+<style>
+  :root {
+    --red-deep: #4a0808;
+    --red-mid: #8e1414;
+    --red-bright: #d92626;
+    --gold: #ffd466;
+    --gold-soft: #fff2c6;
+    --dy-pink: #fe2c55;
+    --dy-cyan: #25f4ee;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #0f0708;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+  }
+
+  .desktop-toolbar {
+    position: fixed; top: 16px; right: 20px; display: flex; gap: 8px; z-index: 999;
+  }
+  .desk-btn {
+    background: rgba(255,255,255,0.1); color: #fff;
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 999px;
+    padding: 7px 14px; font-size: 12px; cursor: pointer; backdrop-filter: blur(8px);
+  }
+  .desk-btn.active { background: var(--dy-pink); border-color: var(--dy-pink); }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%; height: 100%;
+    max-width: 430px; max-height: 932px;
+    aspect-ratio: 9 / 19.5;
+    background: radial-gradient(circle at 50% 18%, #9b1616 0%, #520909 55%, #240404 100%);
+    overflow: hidden;
+    border-radius: 26px;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.78), 0 0 0 1px rgba(255,212,102,0.18);
+    display: flex; flex-direction: column;
+  }
+
+  @media (max-width: 500px) {
+    .stage-wrap { max-width: 100%; max-height: 100%; border-radius: 0; aspect-ratio: auto; box-shadow: none; }
+    .desktop-toolbar { display: none !important; }
+  }
+
+  /* 顶部喜庆灯笼装饰光 */
+  .lantern-row {
+    position: absolute; top: -8px; left: 0; right: 0;
+    display: flex; justify-content: space-between; padding: 0 18px;
+    pointer-events: none; z-index: 2; opacity: .75;
+    font-size: 26px;
+  }
+  .lantern { animation: sway 3s ease-in-out infinite; transform-origin: top center; }
+  .lantern:last-child { animation-delay: -1.5s; }
+  @keyframes sway { 0%,100%{ transform: rotate(-6deg); } 50%{ transform: rotate(6deg); } }
+
+  /* 顶部血条面板 */
+  .hud-top {
+    position: relative; z-index: 15;
+    padding: 14px 14px 10px;
+    background: linear-gradient(180deg, rgba(35,3,3,0.92) 0%, rgba(35,3,3,0.45) 100%);
+    border-bottom: 1px solid rgba(255,212,102,0.2);
+  }
+  .hud-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .hud-title {
+    font-size: 14px; font-weight: 800; color: var(--gold);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .round-tag {
+    font-size: 11px; background: rgba(255,212,102,0.18);
+    color: var(--gold); border: 1px solid rgba(255,212,102,0.4);
+    padding: 2px 8px; border-radius: 999px; font-weight: 700;
+  }
+  .hud-btns { display: flex; gap: 6px; }
+  .icon-btn {
+    background: rgba(255,255,255,0.12); border: none; color: #fff;
+    width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 13px;
+  }
+
+  .bars-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  .bar-card {
+    background: rgba(0,0,0,0.34);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 7px 9px;
+  }
+  .bar-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; margin-bottom: 5px; font-weight: 700;
+  }
+  .bar-track {
+    height: 7px; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%; border-radius: 999px; transition: width .35s cubic-bezier(.22,1,.36,1);
+  }
+  .bar-fill.face { background: linear-gradient(90deg, #ffd466, #38ef7d); }
+  .bar-fill.bp { background: linear-gradient(90deg, #ff9500, #ff2d55); }
+
+  /* 倒计时条 */
+  .timer-wrap {
+    margin-top: 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .timer-bar-bg {
+    flex: 1; height: 5px; background: rgba(255,255,255,0.15); border-radius: 999px; overflow: hidden;
+  }
+  .timer-bar-fg {
+    height: 100%; width: 100%; background: linear-gradient(90deg, #ff3b30, #ffd466);
+    transition: width .1s linear;
+  }
+  .timer-num {
+    font-size: 12px; font-weight: 800; color: var(--gold);
+    font-variant-numeric: tabular-nums; min-width: 36px; text-align: right;
+  }
+
+  /* 饭桌主舞台 */
+  .table-stage {
+    flex: 1;
+    position: relative;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 8px 54px 8px 14px;
+    overflow: hidden;
+  }
+  .stage-wrap.clean-mode .table-stage { padding-right: 14px; }
+
+  /* 弹幕区 */
+  .danmaku-layer {
+    position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 12;
+  }
+  .danmaku-item {
+    position: absolute; white-space: nowrap;
+    font-size: 12px; font-weight: 700;
+    padding: 3px 10px; border-radius: 999px;
+    background: rgba(0,0,0,0.48); color: #fff5d6;
+    border: 1px solid rgba(255,212,102,0.3);
+    animation: flyLeft 4.8s linear forwards;
+  }
+  @keyframes flyLeft {
+    from { transform: translateX(420px); opacity: .95; }
+    to { transform: translateX(-340px); opacity: .75; }
+  }
+
+  /* 亲戚角色立绘区 */
+  .relative-box {
+    display: flex; flex-direction: column; align-items: center;
+    position: relative; z-index: 5; width: 100%;
+  }
+  .relative-avatar-ring {
+    width: 96px; height: 96px; border-radius: 50%;
+    background: radial-gradient(circle, #ffe599 0%, #c9302c 70%, #6d0e0e 100%);
+    border: 3px solid var(--gold);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.45), 0 0 24px rgba(255,212,102,0.28);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 52px; position: relative;
+    transition: transform .25s;
+  }
+  .relative-avatar-ring.hit {
+    animation: hitBounce .45s ease;
+  }
+  @keyframes hitBounce {
+    0% { transform: scale(1); }
+    25% { transform: scale(0.85) rotate(-10deg); filter: brightness(1.3); }
+    60% { transform: scale(1.1) rotate(8deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  .mood-badge {
+    position: absolute; bottom: -4px; right: -8px;
+    background: #1b0b0b; border: 1.5px solid var(--gold);
+    color: var(--gold); font-size: 11px; font-weight: 800;
+    padding: 2px 8px; border-radius: 999px;
+  }
+  .relative-name {
+    margin-top: 8px; font-size: 14px; font-weight: 800; color: var(--gold-soft);
+    letter-spacing: .5px;
+  }
+
+  /* 拷问气泡 */
+  .speech-bubble {
+    margin-top: 10px;
+    width: 100%;
+    background: #fffaf0;
+    color: #241010;
+    border: 2px solid var(--gold);
+    border-radius: 16px;
+    padding: 13px 14px;
+    font-size: 14.5px;
+    font-weight: 700;
+    line-height: 1.5;
+    position: relative;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.35);
+    animation: popUp .28s cubic-bezier(.22,1,.36,1);
+  }
+  .speech-bubble::before {
+    content: ""; position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    border: 6px solid transparent; border-bottom-color: var(--gold);
+  }
+  @keyframes popUp {
+    from { opacity: 0; transform: translateY(10px) scale(.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* 反击结果反应条 */
+  .reaction-box {
+    margin-top: 10px;
+    width: 100%;
+    min-height: 46px;
+    background: rgba(0,0,0,0.42);
+    border: 1px solid rgba(255,212,102,0.32);
+    border-radius: 12px;
+    padding: 9px 12px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #ffe8a3;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .delta-chips {
+    display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; text-align: right;
+    font-size: 11px; font-weight: 800;
+  }
+  .chip-good { color: #5ef29d; }
+  .chip-bad { color: #ff6b6b; }
+
+  /* 圆桌菜肴前景装饰 */
+  .table-rim {
+    position: absolute; bottom: -36px; left: -10%; right: -10%;
+    height: 76px;
+    background: radial-gradient(ellipse at center, #7b241c 0%, #4d100c 70%);
+    border-top: 3px solid rgba(255,212,102,0.45);
+    border-radius: 50% 50% 0 0;
+    display: flex; justify-content: center; gap: 26px; padding-top: 10px;
+    font-size: 24px; pointer-events: none; z-index: 3;
+  }
+
+  /* 底部技能牌区 */
+  .cards-panel {
+    position: relative; z-index: 20;
+    background: linear-gradient(180deg, #270606 0%, #160303 100%);
+    border-top: 1.5px solid rgba(255,212,102,0.35);
+    padding: 10px 12px calc(14px + env(safe-area-inset-bottom));
+  }
+  .cards-hint {
+    font-size: 12px; color: var(--gold); font-weight: 700;
+    margin-bottom: 8px; display: flex; justify-content: space-between;
+  }
+  .card-list { display: flex; flex-direction: column; gap: 8px; }
+  .skill-card {
+    width: 100%; text-align: left;
+    background: linear-gradient(135deg, rgba(255,255,255,0.11), rgba(255,255,255,0.05));
+    border: 1.5px solid rgba(255,212,102,0.3);
+    border-radius: 13px;
+    padding: 10px 12px;
+    color: #fff; cursor: pointer;
+    transition: transform .12s, border-color .15s, background .15s;
+  }
+  .skill-card:active { transform: scale(.97); background: rgba(255,212,102,0.22); }
+  .skill-card:hover { border-color: var(--gold); background: rgba(255,212,102,0.16); }
+  .skill-card:disabled { opacity: .4; cursor: not-allowed; }
+  .skill-top {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;
+  }
+  .skill-type {
+    font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 6px;
+  }
+  .t-magic { background: rgba(186,104,200,0.28); color: #ea9eff; border: 1px solid rgba(186,104,200,0.5); }
+  .t-crazy { background: rgba(37,244,238,0.2); color: #7ef9f5; border: 1px solid rgba(37,244,238,0.45); }
+  .t-taiji { background: rgba(255,212,102,0.2); color: #ffd466; border: 1px solid rgba(255,212,102,0.45); }
+  .t-boom { background: rgba(255,59,48,0.26); color: #ff8a80; border: 1px solid rgba(255,59,48,0.55); }
+  .skill-risk { font-size: 10.5px; color: rgba(255,255,255,0.62); }
+  .skill-quote { font-size: 13.5px; line-height: 1.4; font-weight: 600; color: #fff8e7; }
+
+  /* 抖音右侧悬浮栏 */
+  .dy-sidebar {
+    position: absolute; right: 8px; bottom: 252px;
+    display: flex; flex-direction: column; align-items: center; gap: 14px; z-index: 25;
+    transition: opacity .25s;
+  }
+  .stage-wrap.clean-mode .dy-sidebar { opacity: 0; pointer-events: none; }
+  .dy-act { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+  .dy-ico {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: rgba(0,0,0,0.48); border: 1px solid rgba(255,255,255,0.22);
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .dy-act.liked .dy-ico { color: var(--dy-pink); border-color: var(--dy-pink); background: rgba(254,44,85,0.24); }
+  .dy-num { font-size: 10.5px; font-weight: 700; text-shadow: 0 1px 3px #000; }
+
+  /* 结局弹窗 */
+  .ending-overlay {
+    position: absolute; inset: 0; z-index: 60;
+    background: rgba(20, 4, 4, 0.88); backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; padding: 18px;
+    opacity: 0; pointer-events: none; transition: opacity .3s;
+  }
+  .ending-overlay.show { opacity: 1; pointer-events: auto; }
+  .ending-card {
+    width: 100%;
+    background: linear-gradient(160deg, #5e0d0d 0%, #240505 100%);
+    border: 1.5px solid rgba(255,212,102,0.45);
+    border-radius: 22px; padding: 20px 18px; position: relative;
+    box-shadow: 0 22px 54px rgba(0,0,0,0.65);
+  }
+  .stamp {
+    position: absolute; top: 14px; right: 14px;
+    border: 2px solid var(--gold); color: var(--gold);
+    padding: 3px 10px; border-radius: 8px; font-weight: 900; font-size: 16px;
+    transform: rotate(10deg);
+  }
+  .end-kicker { font-size: 11px; color: var(--gold); font-weight: 700; margin-bottom: 5px; }
+  .end-title { font-size: 21px; font-weight: 900; margin: 0 70px 10px 0; color: #fff; }
+  .end-desc {
+    font-size: 13.5px; line-height: 1.6; color: #fff0cc;
+    background: rgba(0,0,0,0.32); padding: 12px; border-radius: 12px; margin-bottom: 12px;
+  }
+  .end-stats {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  .e-stat { background: rgba(255,255,255,0.08); border-radius: 10px; padding: 8px 4px; text-align: center; }
+  .e-val { font-size: 15px; font-weight: 800; color: var(--gold); }
+  .e-lbl { font-size: 10px; color: rgba(255,255,255,0.68); margin-top: 2px; }
+  .end-hook {
+    font-size: 12px; color: #ffcf9e;
+    background: rgba(254,44,85,0.18); border: 1px dashed rgba(255,212,102,0.45);
+    border-radius: 10px; padding: 8px 10px; margin-bottom: 14px; line-height: 1.45;
+  }
+  .end-actions { display: flex; gap: 8px; }
+  .btn-main {
+    flex: 1.3; background: linear-gradient(90deg, #ff3b30, #ff9500);
+    border: none; color: #fff; font-weight: 800; font-size: 14px;
+    padding: 12px; border-radius: 12px; cursor: pointer;
+  }
+  .btn-sub {
+    flex: 1; background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,212,102,0.35); color: #fff;
+    font-weight: 700; font-size: 13px; padding: 12px 6px; border-radius: 12px; cursor: pointer;
+  }
+  .dex { margin-top: 10px; font-size: 11px; color: rgba(255,255,255,0.6); display: flex; justify-content: space-between; }
+
+  .toast {
+    position: absolute; top: 94px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.85); color: var(--gold); font-size: 12px;
+    padding: 7px 14px; border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 90;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+
+  .shake { animation: shake .35s ease; }
+  @keyframes shake {
+    0%,100%{transform:translate(0,0);} 25%{transform:translate(-5px,2px);} 50%{transform:translate(5px,-2px);} 75%{transform:translate(-3px,1px);}
+  }
+</style>
+</head>
+<body>
+
+<div class="desktop-toolbar">
+  <button class="desk-btn active" id="toggleShellBtn">抖音小站壳：开</button>
+  <button class="desk-btn" id="toggleSoundDeskBtn">音效：开</button>
+  <button class="desk-btn" id="restartDeskBtn">重开年夜饭</button>
+</div>
+
+<div class="stage-wrap" id="stageWrap">
+  <div class="lantern-row"><span class="lantern">🏮</span><span class="lantern">🏮</span></div>
+
+  <div class="hud-top">
+    <div class="hud-header">
+      <div class="hud-title">🥟 春节饭桌生存战 <span class="round-tag" id="roundTag">第 1 / 4 轮</span></div>
+      <div class="hud-btns">
+        <button class="icon-btn" id="soundBtn">🔊</button>
+        <button class="icon-btn" id="resetBtn">↻</button>
+      </div>
+    </div>
+
+    <div class="bars-grid">
+      <div class="bar-card">
+        <div class="bar-meta"><span>😊 体面值 (防拉黑)</span><span id="faceVal" style="color:#5ef29d">70</span></div>
+        <div class="bar-track"><div class="bar-fill face" id="faceBar" style="width:70%"></div></div>
+      </div>
+      <div class="bar-card">
+        <div class="bar-meta"><span>💢 血压值 (防掀桌)</span><span id="bpVal" style="color:#ff8a80">30</span></div>
+        <div class="bar-track"><div class="bar-fill bp" id="bpBar" style="width:30%"></div></div>
+      </div>
+    </div>
+
+    <div class="timer-wrap">
+      <div class="timer-bar-bg"><div class="timer-bar-fg" id="timerFg"></div></div>
+      <span class="timer-num" id="timerNum">8.0s</span>
+    </div>
+  </div>
+
+  <div class="table-stage">
+    <div class="danmaku-layer" id="danmakuLayer"></div>
+
+    <div class="relative-box">
+      <div class="relative-avatar-ring" id="relAvatar">
+        <span id="relEmoji">👩‍🦱</span>
+        <span class="mood-badge" id="relMood">端着酒杯逼近</span>
+      </div>
+      <div class="relative-name" id="relName">热心二姨 · 战力 ★★★★☆</div>
+
+      <div class="speech-bubble" id="speechBubble"></div>
+
+      <div class="reaction-box" id="reactionBox">
+        <span id="reactionText">⚡ 全桌 14 双眼睛盯着你，8 秒内选出你的反杀话术！</span>
+        <div class="delta-chips" id="deltaChips"></div>
+      </div>
+    </div>
+
+    <div class="table-rim"><span>🥟</span><span>🍗</span><span>🦀</span><span>🍶</span><span>🍊</span></div>
+  </div>
+
+  <div class="dy-sidebar">
+    <div class="dy-act" id="likeBtn"><div class="dy-ico">♥</div><span class="dy-num" id="likeNum">28.6w</span></div>
+    <div class="dy-act" id="cmtBtn"><div class="dy-ico">💬</div><span class="dy-num">6.1w</span></div>
+    <div class="dy-act" id="shrBtn"><div class="dy-ico">↗</div><span class="dy-num">15.2w</span></div>
+  </div>
+
+  <div class="cards-panel">
+    <div class="cards-hint">
+      <span>🎯 选一张反击牌（保体面 + 控血压）：</span>
+      <span id="comboTxt">连招 0</span>
+    </div>
+    <div class="card-list" id="cardList"></div>
+  </div>
+
+  <div class="ending-overlay" id="endingOverlay">
+    <div class="ending-card">
+      <div class="stamp" id="endStamp">SSS</div>
+      <div class="end-kicker" id="endKicker">2027 春节饭桌抗压等级报告</div>
+      <h2 class="end-title" id="endTitle">饭桌端水大宗师</h2>
+      <div class="end-desc" id="endDesc"></div>
+      <div class="end-stats">
+        <div class="e-stat"><div class="e-val" id="stFace">85</div><div class="e-lbl">最终体面</div></div>
+        <div class="e-stat"><div class="e-val" id="stBp">20</div><div class="e-lbl">最终血压</div></div>
+        <div class="e-stat"><div class="e-val" id="stBeat">击败 95%</div><div class="e-lbl">过年年轻人</div></div>
+      </div>
+      <div class="end-hook" id="endHook"></div>
+      <div class="end-actions">
+        <button class="btn-main" id="againBtn">再来一桌（刷全结局）</button>
+        <button class="btn-sub" id="copyBtn">复制战报晒评</button>
+      </div>
+      <div class="dex">
+        <span id="dexTxt">结局收集：1 / 5</span>
+        <span>转发给同龄表亲测测抗压值</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(() => {
+  let soundOn = true, audioCtx = null;
+  function getCtx() {
+    if (!soundOn) return null;
+    if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(f, d = 0.08, t = 'triangle', g = 0.06, dl = 0) {
+    const c = getCtx(); if (!c) return;
+    const now = c.currentTime + dl;
+    const o = c.createOscillator(), gn = c.createGain();
+    o.type = t; o.frequency.setValueAtTime(f, now);
+    gn.gain.setValueAtTime(g, now); gn.gain.exponentialRampToValueAtTime(0.001, now + d);
+    o.connect(gn); gn.connect(c.destination); o.start(now); o.stop(now + d);
+  }
+  const sfx = {
+    gong() { tone(196, 0.28, 'triangle', 0.09); tone(392, 0.22, 'sine', 0.05, 0.04); },
+    hit() { tone(520, 0.07, 'square', 0.05); tone(780, 0.09, 'triangle', 0.06, 0.06); },
+    bad() { tone(240, 0.16, 'sawtooth', 0.05); tone(180, 0.2, 'sawtooth', 0.05, 0.12); },
+    tick() { tone(920, 0.03, 'square', 0.025); },
+    win() { tone(523, 0.1); tone(659, 0.1, 'triangle', 0.06, 0.1); tone(784, 0.18, 'triangle', 0.08, 0.2); }
+  };
+
+  const ROUNDS = [
+    {
+      name: '热心二姨 · 战力 ★★★★☆',
+      emoji: '👩‍🦱',
+      mood: '端着酒杯逼近',
+      question: '“哎呀大侄子，在城里干互联网，今年年终奖发了有二十万吧？给表弟发个大红包呗！”',
+      cards: [
+        {
+          type: '🔮 魔法打败魔法', cls: 't-magic', risk: '高反杀 · 微扣体面',
+          quote: '“年终奖全拿去给您买养老保健品了，对了二姨，听说表弟驾照科二考第四次过了没？”',
+          face: -8, bp: -12, style: 'magic',
+          moodAfter: '笑容当场凝固',
+          reply: '二姨筷子停在半空，默默转头开始啃鸡爪，表弟在桌下疯狂给你点赞！',
+          danmaku: ['精准爆破！', '二姨沉默了哈哈哈', '表弟：礼貌吗？']
+        },
+        {
+          type: '🍵 温柔太极推手', cls: 't-taiji', risk: '稳体面 · 血压微升',
+          quote: '“今年行情一般，刚够温饱！倒是二姨您气色越来越好，红光满面发大财啦！”',
+          face: +12, bp: +10, style: 'taiji',
+          moodAfter: '被夸得眉开眼笑',
+          reply: '二姨瞬间被带偏话题，开始滔滔不绝炫耀她的新广场舞服，危机暂时解除！',
+          danmaku: ['高情商端水！', '顺毛摸永远好使']
+        },
+        {
+          type: '🌀 已读乱回流', cls: 't-crazy', risk: '迷惑全场 · 降血压',
+          quote: '“二姨，我算了一卦，今年谁提钱谁就会在初五打麻将点炮，咱吃菜吃菜！”',
+          face: -2, bp: -15, style: 'crazy',
+          moodAfter: '迷信雷达触发',
+          reply: '二姨脸色微变，立刻“呸呸呸”三声再也不提年终奖三个字！',
+          danmaku: ['用玄学打败亲戚！', '笑死这招太实用了']
+        }
+      ]
+    },
+    {
+      name: '催婚三姑 · 战力 ★★★★★',
+      emoji: '👵',
+      mood: '掏出相亲照片',
+      question: '“都二十七八了还不带对象回来？眼光别那么高！我手机里有三个小姑娘/小伙，现在就加微信！”',
+      cards: [
+        {
+          type: '🔮 魔法打败魔法', cls: 't-magic', risk: '精准反杀',
+          quote: '“三姑您先别急，我记得表哥离完婚那套房还没分清吧？要不先紧着他介绍？”',
+          face: -18, bp: -10, style: 'magic',
+          moodAfter: '血压反向飙升',
+          reply: '三姑当场锁屏把手机扣在桌上，全桌瞬间安静得能听见饺子落盘！',
+          danmaku: ['这刀太狠了！', '体面值危！但好爽！']
+        },
+        {
+          type: '🌀 赛博发疯保护', cls: 't-crazy', risk: '全桌忌惮 · 极爽',
+          quote: '“三姑，我已经有对象了，他住在二次元里，脾气特别好从不跟我吵架，您要看合照吗？”',
+          face: -10, bp: -18, style: 'crazy',
+          moodAfter: '瞳孔地震',
+          reply: '三姑默默往后挪了半张椅子，小声问你妈：“这孩子加班是不是加出幻觉了？”',
+          danmaku: ['装疯卖傻保平安！', '三姑不敢说话了哈哈哈']
+        },
+        {
+          type: '🍵 画饼拖延大法', cls: 't-taiji', risk: '高体面 · 憋内伤',
+          quote: '“三姑您眼光最好！不过我刚算过今年犯太岁不宜早恋，明年一定请您当大媒人！”',
+          face: +14, bp: +15, style: 'taiji',
+          moodAfter: '喜提明年预约',
+          reply: '三姑满意地点点头，给你夹了块肥肉，你强忍着憋出一点内伤。',
+          danmaku: ['先把今年混过去再说！', '明年再编新借口']
+        }
+      ]
+    },
+    {
+      name: '体制内大舅 · 战力 ★★★★★',
+      emoji: '🧔',
+      mood: '抿口白酒讲大道理',
+      question: '“听舅一句劝，你那私企干到 35 岁就优化了！你看人家隔壁小王考上街道办，多稳当！”',
+      cards: [
+        {
+          type: '🔮 精准数值暴击', cls: 't-magic', risk: '大舅破防 · 降血压',
+          quote: '“大舅说得太对了！要不您帮我问问小王，他上个月房贷还完还剩多少买排骨？”',
+          face: -12, bp: -16, style: 'magic',
+          moodAfter: '酒杯悬在半空',
+          reply: '大舅干咳两声：“年轻人不能只看眼前……”说完埋头猛喝了一口茶。',
+          danmaku: ['大舅词穷了！', '一针见血']
+        },
+        {
+          type: '💥 顺水推舟借钱', cls: 't-boom', risk: '极高反杀 · 掉体面',
+          quote: '“大舅您太懂我了！我也想辞职考编，备考两年没收入，您先赞助我 5 万行不？”',
+          face: -15, bp: -22, style: 'magic',
+          moodAfter: '瞬间装听不见',
+          reply: '大舅突然大喊“哎呀春晚小品开始了”，丝滑转身看电视，全场静默！',
+          danmaku: ['一提借钱亲戚秒哑火！', '教科书级反制！']
+        },
+        {
+          type: '🍵 敬酒转移火力', cls: 't-taiji', risk: '涨体面 · 血压涨',
+          quote: '“大舅站位高！我敬您一杯，祝您今年高升，回头把您炒股秘籍也教教我呗！”',
+          face: +15, bp: +18, style: 'taiji',
+          moodAfter: '开启吹牛模式',
+          reply: '大舅瞬间忘了考编的事，开始眉飞色舞讲他去年抄底被套的故事。',
+          danmaku: ['成功转移火力！', '忍一时风平浪静']
+        }
+      ]
+    },
+    {
+      name: '全桌亲戚合体 · 终极 Boss',
+      emoji: '🧨',
+      mood: '齐刷刷举杯盯你',
+      question: '“来来来，趁全家都在，你表个态：今年到底买不买房、结不结婚、考不考编？给个准信！”',
+      cards: [
+        {
+          type: '🍵 终极圆桌端水', cls: 't-taiji', risk: '冲刺体面宗师',
+          quote: '“我先干为敬！房在攒、对象在遇、事业在冲，今年一定比去年强，祝长辈们身体健康发大财！”',
+          face: +18, bp: +12, style: 'taiji',
+          moodAfter: '全桌拍手叫好',
+          reply: '一句吉祥话精准打进长辈心坎，二姨居然掏出个 2000 块大红包塞给你！',
+          danmaku: ['完美收官！', '这情商能处！']
+        },
+        {
+          type: '🌀 终极已读乱回', cls: 't-crazy', risk: '触发疯子保护色',
+          quote: '“各位长辈，我今年准备去南极给企鹅写代码，那边包吃包住还不限购，回见！”',
+          face: -8, bp: -20, style: 'crazy',
+          moodAfter: '全桌陷入沉思',
+          reply: '亲戚们面面相觑 5 秒后一致决定：以后过年还是别随便问你问题了。',
+          danmaku: ['只要我够抽象，就没人能催我！']
+        },
+        {
+          type: '💥 掀桌暴击宣言', cls: 't-boom', risk: '直接引爆血压！',
+          quote: '“都不买、都不结、都不考！谁再催一句我当场把转盘转成电风扇！”',
+          face: -30, bp: +55, style: 'boom',
+          moodAfter: '全桌鸦雀无声',
+          reply: '空气凝固 3 秒，全场连剥瓜子的声音都停了——但明年再也没人敢惹你！',
+          danmaku: ['替全国打工人出了一口恶气！', '掀桌战神！！']
+        }
+      ]
+    }
+  ];
+
+  const ENDINGS = {
+    master: {
+      id: 'master', stamp: 'SSS', title: '饭桌端水大宗师',
+      desc: '你滴水不漏地化解了全桌亲戚 4 轮围攻，不仅保住体面还稳住了血压。散席时二姨笑眯眯塞给你一个 2000 元大红包，全族夸你“最会来事”！',
+      beat: '击败 96%', hook: '🏆 评论区热议：体面和红包我全都要！你能一滴血不掉通过 4 轮拷问吗？'
+    },
+    magic: {
+      id: 'magic', stamp: 'SS', title: '魔法反杀之王',
+      desc: '你用精准反问和“顺手借钱”把二姨、三姑、大舅挨个干沉默。今年年夜饭提前半小时散席，表弟在楼道里含泪对你抱拳：“哥，明年还靠你！”',
+      beat: '击败 92%', hook: '🔥 评论区热议：记笔记了！“一提借钱亲戚秒静音”今年过年必须用上！'
+    },
+    crazy: {
+      id: 'crazy', stamp: 'S', title: '赛博疯子保护色',
+      desc: '靠一路高能已读乱回，亲戚们私下达成共识：“这孩子在大城市卷傻了，千万别刺激他。”从此你成为家族饭桌唯一的免打扰特权阶级！',
+      beat: '击败 87%', hook: '😂 评论区热议：只要我先发疯，内耗的就是亲戚！你解锁了哪个结局？'
+    },
+    tableflip: {
+      id: 'tableflip', stamp: '狂暴', title: '除夕掀桌战神',
+      desc: '你的血压彻底突破 100！一拍桌子震飞三只饺子，全桌瞬间安静如鸡。虽然家族群当晚把你禁言了，但你换来了未来十年的绝对清净！',
+      beat: '击败 78%', hook: '💥 评论区热议：爽是真爽，就是初一出门可能要绕着二姨走哈哈哈！'
+    },
+    blacklisted: {
+      id: 'blacklisted', stamp: '社死', title: '家族群透明人',
+      desc: '体面值彻底归零！亲戚们连夜新拉了一个没有你的《相亲相爱一家人(真正版)》。不过仔细一想：不用抢 1 分钱红包也不用听唠叨，好像赚了？',
+      beat: '击败 61%', hook: '🤡 评论区热议：体面归零竟然意外收获清净？转发给过年搭子测测！'
+    }
+  };
+
+  let face = 70, bp = 30, idx = 0, timer = null, timeLeft = 8.0, locked = false;
+  let styles = { magic: 0, crazy: 0, taiji: 0, boom: 0 };
+  const unlocked = new Set(JSON.parse(localStorage.getItem('dy_spring_endings') || '[]'));
+  let curEnding = null;
+
+  const faceBar = document.getElementById('faceBar'), bpBar = document.getElementById('bpBar');
+  const faceVal = document.getElementById('faceVal'), bpVal = document.getElementById('bpVal');
+  const timerFg = document.getElementById('timerFg'), timerNum = document.getElementById('timerNum');
+  const roundTag = document.getElementById('roundTag'), relEmoji = document.getElementById('relEmoji');
+  const relMood = document.getElementById('relMood'), relName = document.getElementById('relName');
+  const speechBubble = document.getElementById('speechBubble'), reactionText = document.getElementById('reactionText');
+  const deltaChips = document.getElementById('deltaChips'), cardList = document.getElementById('cardList');
+  const relAvatar = document.getElementById('relAvatar'), danmakuLayer = document.getElementById('danmakuLayer');
+  const stageWrap = document.getElementById('stageWrap'), endingOverlay = document.getElementById('endingOverlay');
+  const comboTxt = document.getElementById('comboTxt'), toastEl = document.getElementById('toast');
+
+  function toast(m) {
+    toastEl.textContent = m; toastEl.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+  function shake() { stageWrap.classList.remove('shake'); void stageWrap.offsetWidth; stageWrap.classList.add('shake'); }
+  function spawnDanmaku(list) {
+    (list || []).forEach((txt, i) => {
+      const el = document.createElement('div');
+      el.className = 'danmaku-item';
+      el.textContent = txt;
+      el.style.top = (14 + (i * 22) % 62) + '%';
+      el.style.animationDelay = (i * 0.35) + 's';
+      danmakuLayer.appendChild(el);
+      setTimeout(() => el.remove(), 5500);
+    });
+  }
+  function updateBars() {
+    face = Math.max(0, Math.min(100, face));
+    bp = Math.max(0, Math.min(100, bp));
+    faceVal.textContent = face; bpVal.textContent = bp;
+    faceBar.style.width = face + '%'; bpBar.style.width = bp + '%';
+  }
+  function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+  function startTimer() {
+    stopTimer(); timeLeft = 8.0;
+    timerNum.textContent = '8.0s'; timerFg.style.width = '100%';
+    let lastSec = 8;
+    timer = setInterval(() => {
+      timeLeft = Math.max(0, timeLeft - 0.1);
+      timerNum.textContent = timeLeft.toFixed(1) + 's';
+      timerFg.style.width = (timeLeft / 8.0 * 100) + '%';
+      const s = Math.ceil(timeLeft);
+      if (timeLeft <= 3.0 && s !== lastSec && s > 0) sfx.tick();
+      lastSec = s;
+      if (timeLeft <= 0) {
+        stopTimer();
+        // 超时默默认怂：血压暴涨
+        if (!locked) {
+          locked = true;
+          bp += 32; face -= 10; updateBars();
+          sfx.bad(); shake();
+          reactionText.textContent = '你支支吾吾 8 秒没憋出话，被亲戚趁机教育了整整十分钟！血压狂飙！';
+          deltaChips.innerHTML = `<span class="chip-bad">体面 -10</span><span class="chip-bad">血压 +32</span>`;
+          setTimeout(advanceOrEnd, 1200);
+        }
+      }
+    }, 100);
+  }
+
+  function renderRound() {
+    locked = false;
+    const r = ROUNDS[idx];
+    roundTag.textContent = `第 ${idx + 1} / ${ROUNDS.length} 轮`;
+    comboTxt.textContent = `已撑过 ${idx} 轮`;
+    relEmoji.textContent = r.emoji;
+    relMood.textContent = r.mood;
+    relName.textContent = r.name;
+    speechBubble.textContent = r.question;
+    speechBubble.style.animation = 'none'; void speechBubble.offsetWidth; speechBubble.style.animation = '';
+    if (idx === 0) {
+      reactionText.textContent = '⚡ 全桌 14 双眼睛盯着你，8 秒内选出你的反杀话术！';
+      deltaChips.innerHTML = '';
+    }
+
+    cardList.innerHTML = '';
+    r.cards.forEach((c) => {
+      const btn = document.createElement('button');
+      btn.className = 'skill-card';
+      btn.innerHTML = `
+        <div class="skill-top">
+          <span class="skill-type ${c.cls}">${c.type}</span>
+          <span class="skill-risk">${c.risk}</span>
+        </div>
+        <div class="skill-quote">${c.quote}</div>
+      `;
+      btn.onclick = () => pickCard(c);
+      cardList.appendChild(btn);
+    });
+    startTimer();
+  }
+
+  function pickCard(c) {
+    if (locked) return;
+    locked = true;
+    stopTimer();
+    Array.from(cardList.children).forEach(b => b.disabled = true);
+
+    styles[c.style] = (styles[c.style] || 0) + 1;
+    face += c.face; bp += c.bp; updateBars();
+
+    relMood.textContent = c.moodAfter;
+    relAvatar.classList.remove('hit'); void relAvatar.offsetWidth; relAvatar.classList.add('hit');
+    reactionText.textContent = c.reply;
+
+    const fStr = c.face >= 0 ? `<span class="chip-good">体面 +${c.face}</span>` : `<span class="chip-bad">体面 ${c.face}</span>`;
+    const bStr = c.bp <= 0 ? `<span class="chip-good">血压 ${c.bp}</span>` : `<span class="chip-bad">血压 +${c.bp}</span>`;
+    deltaChips.innerHTML = fStr + bStr;
+
+    if (c.bp >= 35 || c.face <= -20) { sfx.bad(); shake(); } else { sfx.hit(); }
+    spawnDanmaku(c.danmaku);
+
+    setTimeout(advanceOrEnd, 1300);
+  }
+
+  function advanceOrEnd() {
+    if (bp >= 100) return showEnding('tableflip');
+    if (face <= 0) return showEnding('blacklisted');
+    idx++;
+    if (idx >= ROUNDS.length) {
+      if (face >= 75 && bp <= 65) return showEnding('master');
+      if (styles.crazy >= 2) return showEnding('crazy');
+      return showEnding('magic');
+    }
+    renderRound();
+  }
+
+  function showEnding(key) {
+    stopTimer();
+    const e = ENDINGS[key];
+    curEnding = e;
+    unlocked.add(e.id);
+    localStorage.setItem('dy_spring_endings', JSON.stringify([...unlocked]));
+    if (key === 'tableflip' || key === 'blacklisted') sfx.bad(); else sfx.win();
+
+    document.getElementById('endStamp').textContent = e.stamp;
+    document.getElementById('endTitle').textContent = e.title;
+    document.getElementById('endDesc').textContent = e.desc;
+    document.getElementById('stFace').textContent = face;
+    document.getElementById('stBp').textContent = bp;
+    document.getElementById('stBeat').textContent = e.beat;
+    document.getElementById('endHook').textContent = e.hook;
+    document.getElementById('dexTxt').textContent = `结局收集：${unlocked.size} / ${Object.keys(ENDINGS).length}`;
+    endingOverlay.classList.add('show');
+  }
+
+  function startGame() {
+    stopTimer();
+    face = 70; bp = 30; idx = 0;
+    styles = { magic: 0, crazy: 0, taiji: 0, boom: 0 };
+    endingOverlay.classList.remove('show');
+    danmakuLayer.innerHTML = '';
+    updateBars();
+    sfx.gong();
+    renderRound();
+  }
+
+  document.getElementById('againBtn').onclick = startGame;
+  document.getElementById('resetBtn').onclick = startGame;
+  document.getElementById('restartDeskBtn').onclick = startGame;
+
+  function toggleSound() {
+    soundOn = !soundOn;
+    document.getElementById('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+    document.getElementById('toggleSoundDeskBtn').textContent = soundOn ? '音效：开' : '音效：关';
+    toast(soundOn ? '音效已开启' : '已静音');
+  }
+  document.getElementById('soundBtn').onclick = toggleSound;
+  document.getElementById('toggleSoundDeskBtn').onclick = toggleSound;
+
+  let shellOn = true;
+  document.getElementById('toggleShellBtn').onclick = (ev) => {
+    shellOn = !shellOn;
+    stageWrap.classList.toggle('clean-mode', !shellOn);
+    ev.target.textContent = shellOn ? '抖音小站壳：开' : '抖音小站壳：关';
+    ev.target.classList.toggle('active', shellOn);
+  };
+
+  let liked = false;
+  document.getElementById('likeBtn').onclick = () => {
+    liked = !liked;
+    document.getElementById('likeBtn').classList.toggle('liked', liked);
+    document.getElementById('likeNum').textContent = liked ? '28.7w' : '28.6w';
+    if (liked) sfx.hit();
+  };
+  document.getElementById('cmtBtn').onclick = () => toast('热评：“借钱那招太绝了，大舅秒静音！”');
+  document.getElementById('shrBtn').onclick = () => toast('已复制链接，快发给过年搭子一起测！');
+  document.getElementById('copyBtn').onclick = () => {
+    if (!curEnding) return;
+    const t = `我在抖音小站《春节饭桌生存战》扛完 4 轮亲戚拷问，获得【${curEnding.stamp}·${curEnding.title}】（体面${face}/血压${bp}，${curEnding.beat}年轻人）！你能撑过第几轮？`;
+    navigator.clipboard?.writeText(t).then(() => toast('战报已复制，去评论区晒图吧！')).catch(() => toast('战报已生成'));
+  };
+
+  startGame();
+})();
+</script>
+</body>
+</html>

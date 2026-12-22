@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>静音挑战：凌晨 2 点溜回卧室，别吵醒对象！｜抖音小站Demo</title>
+<style>
+  :root {
+    --night-bg: #070b18;
+    --panel: rgba(13, 19, 36, 0.88);
+    --safe: #2ee59d;
+    --warn: #ffb830;
+    --danger: #ff3b5c;
+    --dy-pink: #fe2c55;
+    --dy-cyan: #25f4ee;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #03050a;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    color: #eef4ff;
+  }
+
+  .desktop-toolbar {
+    position: fixed; top: 16px; right: 20px; display: flex; gap: 8px; z-index: 999;
+  }
+  .desk-btn {
+    background: rgba(255,255,255,0.1); color: #fff;
+    border: 1px solid rgba(255,255,255,0.18); border-radius: 999px;
+    padding: 7px 14px; font-size: 12px; cursor: pointer; backdrop-filter: blur(8px);
+  }
+  .desk-btn.active { background: var(--dy-pink); border-color: var(--dy-pink); }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%; height: 100%;
+    max-width: 430px; max-height: 932px;
+    aspect-ratio: 9 / 19.5;
+    background: var(--night-bg);
+    overflow: hidden;
+    border-radius: 26px;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.82), 0 0 0 1px rgba(120,160,255,0.16);
+    display: flex; flex-direction: column;
+  }
+  @media (max-width: 500px) {
+    .stage-wrap { max-width: 100%; max-height: 100%; border-radius: 0; aspect-ratio: auto; box-shadow: none; }
+    .desktop-toolbar { display: none !important; }
+  }
+
+  /* 顶部实时分贝仪 HUD */
+  .top-hud {
+    position: relative; z-index: 20;
+    padding: 14px 14px 10px;
+    background: linear-gradient(180deg, rgba(6,10,24,0.95) 0%, rgba(6,10,24,0.6) 100%);
+    border-bottom: 1px solid rgba(120,160,255,0.16);
+  }
+  .hud-row1 {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+  }
+  .clock-badge {
+    font-size: 13px; font-weight: 800; color: #9ec5ff;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .stage-pill {
+    font-size: 11px; background: rgba(37,244,238,0.16); color: var(--dy-cyan);
+    border: 1px solid rgba(37,244,238,0.4); padding: 2px 8px; border-radius: 999px;
+  }
+  .hud-btns { display: flex; gap: 6px; }
+  .icon-btn {
+    background: rgba(255,255,255,0.1); border: none; color: #fff;
+    width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 13px;
+  }
+
+  /* 分贝仪 */
+  .db-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px; padding: 8px 11px;
+  }
+  .db-top {
+    display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;
+  }
+  .db-label { font-size: 11.5px; color: #9db2d9; font-weight: 700; }
+  .db-number {
+    font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums;
+    color: var(--safe); transition: color .1s;
+  }
+  .db-number.warn { color: var(--warn); }
+  .db-number.danger { color: var(--danger); }
+
+  .db-track {
+    position: relative; height: 10px; border-radius: 999px;
+    background: rgba(255,255,255,0.12); overflow: visible;
+  }
+  .db-fill {
+    height: 100%; width: 10%; border-radius: 999px;
+    background: linear-gradient(90deg, #2ee59d 0%, #ffb830 70%, #ff3b5c 100%);
+    transition: width 0.04s linear;
+  }
+  .db-redline {
+    position: absolute; top: -4px; bottom: -4px; left: 66.7%; width: 2.5px;
+    background: #ff3b5c; box-shadow: 0 0 8px #ff3b5c;
+  }
+  .db-redline::after {
+    content: "40dB惊醒线"; position: absolute; top: -15px; right: -22px;
+    font-size: 9px; color: #ff6b86; font-weight: 800; white-space: nowrap;
+  }
+
+  /* 关卡总进度 */
+  .prog-row {
+    margin-top: 8px; display: flex; align-items: center; gap: 8px; font-size: 11px; color: #9db2d9;
+  }
+  .prog-track {
+    flex: 1; height: 6px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden;
+  }
+  .prog-fill {
+    height: 100%; width: 0%; background: linear-gradient(90deg, #25f4ee, #2ee59d);
+    transition: width .06s linear;
+  }
+
+  /* 主场景画布 */
+  .canvas-area {
+    flex: 1; position: relative; overflow: hidden;
+  }
+  canvas {
+    width: 100%; height: 100%; display: block;
+  }
+
+  /* 突然翻身大红警告 */
+  .freeze-banner {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%) scale(0.9);
+    background: rgba(255, 45, 85, 0.94); color: #fff;
+    padding: 8px 16px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 900;
+    box-shadow: 0 0 26px rgba(255, 45, 85, 0.75);
+    opacity: 0; pointer-events: none; transition: all .15s; z-index: 25;
+    white-space: nowrap;
+  }
+  .freeze-banner.show {
+    opacity: 1; transform: translateX(-50%) scale(1);
+    animation: warnPulse .35s infinite alternate;
+  }
+  @keyframes warnPulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.06); } }
+
+  /* 抖音悬浮栏 */
+  .dy-sidebar {
+    position: absolute; right: 8px; bottom: 205px;
+    display: flex; flex-direction: column; align-items: center; gap: 14px; z-index: 25;
+    transition: opacity .25s;
+  }
+  .stage-wrap.clean-mode .dy-sidebar { opacity: 0; pointer-events: none; }
+  .dy-act { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+  .dy-ico {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: rgba(15,22,42,0.7); border: 1px solid rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .dy-act.liked .dy-ico { color: var(--dy-pink); border-color: var(--dy-pink); }
+  .dy-num { font-size: 10.5px; font-weight: 700; text-shadow: 0 1px 3px #000; }
+
+  /* 底部单指大按钮 */
+  .control-panel {
+    position: relative; z-index: 20;
+    padding: 12px 16px calc(18px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(10,16,34,0.92), #060913);
+    border-top: 1px solid rgba(120,160,255,0.18);
+  }
+  .task-tip {
+    text-align: center; font-size: 12.5px; color: #b7c9ec;
+    margin-bottom: 10px; font-weight: 600;
+  }
+  .hold-btn {
+    width: 100%; height: 74px;
+    border-radius: 18px;
+    border: 2px solid rgba(46, 229, 157, 0.55);
+    background: linear-gradient(135deg, rgba(46,229,157,0.22), rgba(37,244,238,0.12));
+    color: #fff;
+    font-size: 17px; font-weight: 900;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    cursor: pointer; touch-action: none;
+    box-shadow: 0 8px 26px rgba(46, 229, 157, 0.18);
+    transition: transform .08s, background .12s, border-color .12s;
+  }
+  .hold-btn span.sub { font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.75); }
+  .hold-btn.pressing {
+    transform: scale(0.97);
+    background: linear-gradient(135deg, rgba(255,184,48,0.34), rgba(255,59,92,0.22));
+    border-color: var(--warn);
+    box-shadow: 0 0 24px rgba(255, 184, 48, 0.3);
+  }
+  .hold-btn.danger-state {
+    border-color: var(--danger);
+    background: rgba(255, 59, 92, 0.34);
+  }
+
+  /* 结局弹窗 */
+  .ending-overlay {
+    position: absolute; inset: 0; z-index: 60;
+    background: rgba(4, 7, 16, 0.88); backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; padding: 18px;
+    opacity: 0; pointer-events: none; transition: opacity .3s;
+  }
+  .ending-overlay.show { opacity: 1; pointer-events: auto; }
+  .ending-card {
+    width: 100%;
+    background: linear-gradient(160deg, #151e38 0%, #0b1020 100%);
+    border: 1.5px solid rgba(120,160,255,0.3);
+    border-radius: 22px; padding: 20px 18px; position: relative;
+    box-shadow: 0 22px 54px rgba(0,0,0,0.72);
+  }
+  .stamp {
+    position: absolute; top: 14px; right: 14px;
+    border: 2px solid var(--safe); color: var(--safe);
+    padding: 3px 10px; border-radius: 8px; font-weight: 900; font-size: 15px; transform: rotate(10deg);
+  }
+  .stamp.fail { border-color: var(--danger); color: var(--danger); }
+  .end-kicker { font-size: 11px; color: var(--dy-cyan); font-weight: 700; margin-bottom: 5px; }
+  .end-title { font-size: 21px; font-weight: 900; margin: 0 72px 10px 0; }
+  .end-desc {
+    font-size: 13.5px; line-height: 1.6; color: #dbe7ff;
+    background: rgba(255,255,255,0.06); padding: 12px; border-radius: 12px; margin-bottom: 12px;
+  }
+  .end-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .e-stat { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 8px 4px; text-align: center; }
+  .e-val { font-size: 15px; font-weight: 800; color: var(--dy-cyan); }
+  .e-lbl { font-size: 10px; color: rgba(255,255,255,0.58); margin-top: 2px; }
+  .end-hook {
+    font-size: 12px; color: #ffb2c0;
+    background: rgba(254,44,85,0.16); border: 1px dashed rgba(254,44,85,0.45);
+    border-radius: 10px; padding: 8px 10px; margin-bottom: 14px; line-height: 1.45;
+  }
+  .end-actions { display: flex; gap: 8px; }
+  .btn-main {
+    flex: 1.3; background: linear-gradient(90deg, #fe2c55, #ff6b4a);
+    border: none; color: #fff; font-weight: 800; font-size: 14px;
+    padding: 12px; border-radius: 12px; cursor: pointer;
+  }
+  .btn-sub {
+    flex: 1; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+    color: #fff; font-weight: 700; font-size: 13px; padding: 12px 6px; border-radius: 12px; cursor: pointer;
+  }
+
+  .toast {
+    position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.85); color: #fff; font-size: 12px;
+    padding: 7px 14px; border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 90;
+  }
+  .toast.show { opacity: 1; }
+  .shake { animation: shake .35s ease; }
+  @keyframes shake {
+    0%,100%{transform:translate(0,0);} 20%{transform:translate(-6px,3px);} 50%{transform:translate(6px,-3px);} 80%{transform:translate(-4px,1px);}
+  }
+</style>
+</head>
+<body>
+
+<div class="desktop-toolbar">
+  <button class="desk-btn active" id="toggleShellBtn">抖音小站壳：开</button>
+  <button class="desk-btn" id="toggleSoundDeskBtn">音效：开</button>
+  <button class="desk-btn" id="restartDeskBtn">重玩一局</button>
+</div>
+
+<div class="stage-wrap" id="stageWrap">
+  <div class="top-hud">
+    <div class="hud-row1">
+      <div class="clock-badge">🌙 02:17 <span class="stage-pill" id="stagePill">第 1 关 · 推开生锈卧室门</span></div>
+      <div class="hud-btns">
+        <button class="icon-btn" id="soundBtn">🔊</button>
+        <button class="icon-btn" id="resetBtn">↻</button>
+      </div>
+    </div>
+
+    <div class="db-card">
+      <div class="db-top">
+        <span class="db-label">🎙️ 卧室实时噪音（切勿超过 40 dB）</span>
+        <span class="db-number" id="dbNumber">14.0 dB</span>
+      </div>
+      <div class="db-track">
+        <div class="db-fill" id="dbFill"></div>
+        <div class="db-redline"></div>
+      </div>
+    </div>
+
+    <div class="prog-row">
+      <span id="progLabel">距离安全进被窝</span>
+      <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+      <span id="progPct">0%</span>
+    </div>
+  </div>
+
+  <div class="canvas-area">
+    <canvas id="sceneCanvas"></canvas>
+    <div class="freeze-banner" id="freezeBanner">⚠️ 对象正在翻身！快松手别动！！</div>
+  </div>
+
+  <div class="dy-sidebar">
+    <div class="dy-act" id="likeBtn"><div class="dy-ico">♥</div><span class="dy-num" id="likeNum">41.2w</span></div>
+    <div class="dy-act" id="cmtBtn"><div class="dy-ico">💬</div><span class="dy-num">9.8w</span></div>
+    <div class="dy-act" id="shrBtn"><div class="dy-ico">↗</div><span class="dy-num">22.4w</span></div>
+  </div>
+
+  <div class="control-panel">
+    <div class="task-tip" id="taskTip">👆 按住下方按钮悄悄前进，分贝快红或翻身时立刻松手！</div>
+    <button class="hold-btn" id="holdBtn">
+      <span id="btnMainTxt">👆 按住悄悄行动</span>
+      <span class="sub" id="btnSubTxt">（电脑也可按住空格键 / 鼠标左键）</span>
+    </button>
+  </div>
+
+  <div class="ending-overlay" id="endingOverlay">
+    <div class="ending-card">
+      <div class="stamp" id="endStamp">SS</div>
+      <div class="end-kicker" id="endKicker">凌晨 2 点潜行结算报告</div>
+      <h2 class="end-title" id="endTitle">丝滑潜行大师</h2>
+      <div class="end-desc" id="endDesc"></div>
+      <div class="end-stats">
+        <div class="e-stat"><div class="e-val" id="stPeak">36.2dB</div><div class="e-lbl">最高峰值分贝</div></div>
+        <div class="e-stat"><div class="e-val" id="stTime">14.5s</div><div class="e-lbl">潜行用时</div></div>
+        <div class="e-stat"><div class="e-val" id="stProg">100%</div><div class="e-lbl">潜行进度</div></div>
+      </div>
+      <div class="end-hook" id="endHook"></div>
+      <div class="end-actions">
+        <button class="btn-main" id="againBtn">不服！再溜一次</button>
+        <button class="btn-sub" id="copyBtn">复制战绩晒评</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(() => {
+  // === Web Audio 轻量音效 ===
+  let soundOn = true, audioCtx = null;
+  function getCtx() {
+    if (!soundOn) return null;
+    if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(f, d = 0.08, t = 'sine', g = 0.05, dl = 0) {
+    const c = getCtx(); if (!c) return;
+    const now = c.currentTime + dl;
+    const o = c.createOscillator(), gn = c.createGain();
+    o.type = t; o.frequency.setValueAtTime(f, now);
+    gn.gain.setValueAtTime(g, now); gn.gain.exponentialRampToValueAtTime(0.001, now + d);
+    o.connect(gn); gn.connect(c.destination); o.start(now); o.stop(now + d);
+  }
+  const sfx = {
+    creak() { tone(190 + Math.random()*90, 0.06, 'sawtooth', 0.028); },
+    warn() { tone(760, 0.07, 'square', 0.045); tone(620, 0.09, 'square', 0.045, 0.08); },
+    caught() { tone(440, 0.12, 'sawtooth', 0.09); tone(210, 0.32, 'sawtooth', 0.1, 0.1); },
+    win() { tone(523, 0.1, 'triangle', 0.06); tone(659, 0.1, 'triangle', 0.06, 0.1); tone(784, 0.22, 'triangle', 0.08, 0.2); }
+  };
+
+  const canvas = document.getElementById('sceneCanvas');
+  const ctx = canvas.getContext('2d');
+  const dbNumber = document.getElementById('dbNumber');
+  const dbFill = document.getElementById('dbFill');
+  const progFill = document.getElementById('progFill');
+  const progPct = document.getElementById('progPct');
+  const stagePill = document.getElementById('stagePill');
+  const taskTip = document.getElementById('taskTip');
+  const holdBtn = document.getElementById('holdBtn');
+  const btnMainTxt = document.getElementById('btnMainTxt');
+  const freezeBanner = document.getElementById('freezeBanner');
+  const endingOverlay = document.getElementById('endingOverlay');
+  const stageWrap = document.getElementById('stageWrap');
+  const toastEl = document.getElementById('toast');
+
+  function toast(m) {
+    toastEl.textContent = m; toastEl.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+  function shake() { stageWrap.classList.remove('shake'); void stageWrap.offsetWidth; stageWrap.classList.add('shake'); }
+
+  const STAGES = [
+    { name: '第 1 关 · 推开生锈卧室门', tip: '门轴生锈会“嘎吱”响！按 1 秒松一下控制分贝！', noiseRate: 21, speed: 12.5, creakZone: [10, 26] },
+    { name: '第 2 关 · 跨过嘎吱木地板', tip: '踩到深色松动地板会猛增噪音，随时准备松手！', noiseRate: 24, speed: 11.5, creakZone: [42, 58] },
+    { name: '第 3 关 · 钻进被窝躲翻身', tip: '对象随时会翻身！红字一闪必须立刻松手装死！', noiseRate: 26, speed: 11.0, creakZone: [76, 90] }
+  ];
+
+  let progress = 0;       // 0..100
+  let db = 14.0;          // 12..60, redline = 40
+  let peakDb = 14.0;
+  let pressing = false;
+  let running = true;
+  let startedAt = 0;
+  let elapsed = 0;
+  let turningWarning = false;
+  let turningActive = false;
+  let nextTurnAt = 4.2;
+  let turnTimer = 0;
+  let slipperAnim = 0;
+  let lastCreakSfx = 0;
+  let lastTime = performance.now();
+  let curSummary = '';
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function getStageIdx() {
+    if (progress < 33) return 0;
+    if (progress < 66) return 1;
+    return 2;
+  }
+
+  function resetGame() {
+    progress = 0; db = 14.0; peakDb = 14.0;
+    pressing = false; running = true;
+    startedAt = 0; elapsed = 0;
+    turningWarning = false; turningActive = false;
+    nextTurnAt = 3.2 + Math.random() * 1.8;
+    turnTimer = 0; slipperAnim = 0;
+    holdBtn.classList.remove('pressing', 'danger-state');
+    freezeBanner.classList.remove('show');
+    endingOverlay.classList.remove('show');
+    updateStageUI();
+  }
+
+  function updateStageUI() {
+    const st = STAGES[getStageIdx()];
+    stagePill.textContent = st.name;
+    taskTip.textContent = st.tip;
+  }
+
+  function finishGame(won, reason) {
+    running = false;
+    pressing = false;
+    holdBtn.classList.remove('pressing', 'danger-state');
+    freezeBanner.classList.remove('show');
+
+    const stampEl = document.getElementById('endStamp');
+    const titleEl = document.getElementById('endTitle');
+    const descEl = document.getElementById('endDesc');
+    const hookEl = document.getElementById('endHook');
+
+    if (won) {
+      sfx.win();
+      const beat = peakDb < 34 ? '97%' : (peakDb < 38 ? '89%' : '76%');
+      stampEl.textContent = peakDb < 35 ? 'SSS' : 'SS';
+      stampEl.className = 'stamp';
+      titleEl.textContent = peakDb < 35 ? '绝世静音忍者' : '丝滑进被窝大师';
+      descEl.textContent = `凌晨 02:17，你成功穿过生锈门、松动地板并躲过对象翻身，丝滑钻进被窝假装睡了三小时！全程最高分贝仅 ${peakDb.toFixed(1)} dB，击败全国 ${beat} 夜猫子！`;
+      hookEl.textContent = '🤫 评论区热议：手心全是汗！晒出你的最高分贝和用时，看谁比你更稳！';
+      curSummary = `我在抖音小站《静音挑战：凌晨2点溜回卧室》成功进被窝！最高仅${peakDb.toFixed(1)}dB，用时${elapsed.toFixed(1)}s！你敢挑战不惊醒对象吗？`;
+    } else {
+      sfx.caught();
+      shake();
+      slipperAnim = 1;
+      stampEl.textContent = '惊醒！';
+      stampEl.className = 'stamp fail';
+      titleEl.textContent = '喜提 38 码飞天拖鞋';
+      descEl.textContent = reason;
+      hookEl.textContent = '💥 评论区热议：就差最后一点点被翻身抓包！你能撑到进度百分之几？';
+      curSummary = `我在抖音小站《静音挑战》溜到 ${Math.round(progress)}% 时飙到 ${peakDb.toFixed(1)}dB 被当场抓包，喜提飞天拖鞋！你能成功进被窝吗？`;
+    }
+
+    document.getElementById('stPeak').textContent = peakDb.toFixed(1) + 'dB';
+    document.getElementById('stTime').textContent = elapsed.toFixed(1) + 's';
+    document.getElementById('stProg').textContent = Math.round(progress) + '%';
+
+    setTimeout(() => endingOverlay.classList.add('show'), won ? 350 : 650);
+  }
+
+  function update(dt) {
+    if (!running) {
+      if (slipperAnim > 0) slipperAnim = Math.min(2, slipperAnim + dt * 3.5);
+      return;
+    }
+
+    if (startedAt > 0) elapsed += dt;
+
+    // 翻身事件调度（开始行动后触发）
+    if (startedAt > 0 && progress > 16 && progress < 96) {
+      if (!turningWarning && !turningActive) {
+        nextTurnAt -= dt;
+        if (nextTurnAt <= 0) {
+          turningWarning = true;
+          turnTimer = 0.85; // 0.85秒预警时间
+          freezeBanner.textContent = '⚠️ 对象眉头一皱要翻身！准备松手！';
+          freezeBanner.classList.add('show');
+          sfx.warn();
+        }
+      } else if (turningWarning) {
+        turnTimer -= dt;
+        if (turnTimer <= 0) {
+          turningWarning = false;
+          turningActive = true;
+          turnTimer = 1.45; // 翻身持续 1.45 秒，必须完全松手
+          freezeBanner.textContent = '👀 正在翻身睁眼检查！千万别动！！';
+        }
+      } else if (turningActive) {
+        turnTimer -= dt;
+        if (turnTimer <= 0) {
+          turningActive = false;
+          freezeBanner.classList.remove('show');
+          nextTurnAt = 2.8 + Math.random() * 2.2;
+        }
+      }
+    }
+
+    const st = STAGES[getStageIdx()];
+    const inCreakZone = progress >= st.creakZone[0] && progress <= st.creakZone[1];
+
+    if (pressing) {
+      if (startedAt === 0) startedAt = performance.now();
+      progress = Math.min(100, progress + st.speed * dt);
+      const creakMult = inCreakZone ? 1.65 : 1.0;
+      const turnMult = turningActive ? 4.8 : 1.0;
+      db += (st.noiseRate * creakMult * turnMult) * dt;
+
+      if (performance.now() - lastCreakSfx > (inCreakZone ? 120 : 240)) {
+        sfx.creak();
+        lastCreakSfx = performance.now();
+      }
+    } else {
+      // 松手快速回落分贝
+      db = Math.max(13.5 + Math.sin(performance.now() * 0.005) * 0.8, db - 30 * dt);
+    }
+
+    peakDb = Math.max(peakDb, db);
+    updateStageUI();
+
+    // 更新顶部仪表
+    dbNumber.textContent = db.toFixed(1) + ' dB';
+    dbNumber.className = 'db-number' + (db >= 35 ? ' danger' : (db >= 27 ? ' warn' : ''));
+    dbFill.style.width = Math.min(100, (db / 60) * 100) + '%';
+    progFill.style.width = progress.toFixed(1) + '%';
+    progPct.textContent = Math.round(progress) + '%';
+
+    holdBtn.classList.toggle('danger-state', db >= 34 || turningActive);
+    btnMainTxt.textContent = turningActive ? '🛑 快松手！对象正在翻身！' : (pressing ? '🤫 踮脚悄悄挪动中…' : '👆 按住悄悄行动');
+
+    // 判定失败或成功
+    if (db >= 40.0) {
+      const reason = turningActive
+        ? `对象翻身检查时你竟然还在动！噪音瞬间飙到 ${db.toFixed(1)} dB，黑暗中两只眼睛猛地睁开：“凌晨两点干嘛去了？！”`
+        : `在「${st.name}」（进度 ${Math.round(progress)}%）时动作太急，发出 ${db.toFixed(1)} dB 致命声响，对象瞬间惊醒，拖鞋精准命中！`;
+      finishGame(false, reason);
+      return;
+    }
+
+    if (progress >= 100) {
+      finishGame(true);
+    }
+  }
+
+  function drawScene() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // 深夜卧室背景渐变
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#0a1026');
+    bg.addColorStop(0.58, '#111a36');
+    bg.addColorStop(1, '#090d1b');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // 窗户月光
+    ctx.save();
+    ctx.fillStyle = 'rgba(130, 175, 255, 0.1)';
+    ctx.fillRect(24, 24, 92, 118);
+    ctx.strokeStyle = 'rgba(160, 200, 255, 0.25)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(24, 24, 92, 118);
+    ctx.beginPath();
+    ctx.moveTo(70, 24); ctx.lineTo(70, 142);
+    ctx.moveTo(24, 83); ctx.lineTo(116, 83);
+    ctx.stroke();
+    // 月光斜射地面
+    const moonBeam = ctx.createLinearGradient(70, 142, 190, h);
+    moonBeam.addColorStop(0, 'rgba(150, 195, 255, 0.14)');
+    moonBeam.addColorStop(1, 'rgba(150, 195, 255, 0)');
+    ctx.fillStyle = moonBeam;
+    ctx.beginPath();
+    ctx.moveTo(24, 142); ctx.lineTo(116, 142); ctx.lineTo(250, h); ctx.lineTo(60, h);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    // 地板线
+    const floorY = h * 0.62;
+    ctx.fillStyle = '#141c33';
+    ctx.fillRect(0, floorY, w, h - floorY);
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1;
+    for (let y = floorY; y < h; y += 26) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    // 危险嘎吱木板区域高亮
+    const creakX1 = w * 0.38, creakX2 = w * 0.56;
+    ctx.fillStyle = 'rgba(255, 184, 48, 0.15)';
+    ctx.fillRect(creakX1, floorY + 26, creakX2 - creakX1, 52);
+    ctx.fillStyle = 'rgba(255, 184, 48, 0.65)';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.fillText('⚠️ 嘎吱地板', creakX1 + 4, floorY + 56);
+
+    // 左侧：生锈卧室门
+    const doorOpen = Math.min(1, progress / 30);
+    ctx.fillStyle = '#252d47';
+    ctx.fillRect(10, floorY - 125, 42, 125);
+    ctx.fillStyle = '#3b4568';
+    ctx.fillRect(14, floorY - 120, 34 * (1 - doorOpen * 0.45), 118);
+    ctx.fillStyle = '#ffd466';
+    ctx.beginPath();
+    ctx.arc(14 + 28 * (1 - doorOpen * 0.45), floorY - 62, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 右侧：大床 + 熟睡对象
+    const bedX = w - 150, bedY = floorY - 46;
+    // 床头板
+    ctx.fillStyle = '#2a3352';
+    ctx.fillRect(w - 28, bedY - 44, 18, 92);
+    // 床垫与被子
+    ctx.fillStyle = '#33467a';
+    ctx.beginPath();
+    ctx.roundRect(bedX, bedY, 130, 56, 12);
+    ctx.fill();
+    // 枕头
+    ctx.fillStyle = '#dfe9ff';
+    ctx.beginPath();
+    ctx.roundRect(w - 64, bedY - 8, 34, 22, 8);
+    ctx.fill();
+
+    // 对象头部 + 呼吸起伏
+    const breathe = Math.sin(performance.now() * 0.003) * 2.5;
+    const headX = w - 52, headY = bedY - 2 + breathe;
+    ctx.fillStyle = '#ffd5b8';
+    ctx.beginPath(); ctx.arc(headX, headY, 17, 0, Math.PI * 2); ctx.fill();
+    // 头发
+    ctx.fillStyle = '#1b1d29';
+    ctx.beginPath(); ctx.arc(headX + 3, headY - 4, 16, -Math.PI * 0.85, Math.PI * 0.25); ctx.fill();
+
+    // 眼睛状态（熟睡 / 预警皱眉 / 翻身睁眼 / 惊醒红眼）
+    ctx.font = 'bold 14px sans-serif';
+    if (!running && db >= 40) {
+      // 惊醒愤怒红眼！
+      ctx.fillStyle = '#ff2d55';
+      ctx.beginPath(); ctx.arc(headX - 6, headY + 1, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ff5277';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText('💢 几点了？！', bedX - 18, bedY - 36);
+    } else if (turningActive) {
+      ctx.fillStyle = '#ff3b5c';
+      ctx.beginPath(); ctx.arc(headX - 6, headY + 1, 2.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ff6b86';
+      ctx.fillText('👀 谁在那…?', bedX - 14, bedY - 34);
+    } else if (turningWarning || db >= 31) {
+      ctx.strokeStyle = '#ffcf5c'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(headX - 10, headY); ctx.lineTo(headX - 3, headY + 2); ctx.stroke();
+      ctx.fillStyle = '#ffcf5c';
+      ctx.fillText('?!', headX - 14, headY - 28);
+    } else {
+      ctx.strokeStyle = '#333'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(headX - 10, headY + 2); ctx.lineTo(headX - 3, headY + 2); ctx.stroke();
+      const zOff = (performance.now() * 0.02) % 24;
+      ctx.fillStyle = 'rgba(160, 200, 255, 0.75)';
+      ctx.fillText('Zzz', headX - 12 - zOff * 0.4, headY - 22 - zOff * 0.6);
+    }
+
+    // 主角潜行小人（根据 progress 从门一路踮脚溜到床边）
+    const playerX = 32 + (progress / 100) * (bedX - 24);
+    const bob = pressing ? Math.abs(Math.sin(performance.now() * 0.014)) * 6 : 0;
+    const playerY = floorY + 28 - bob;
+
+    // 脚底声波涟漪
+    if (db > 19) {
+      const waveR = 14 + ((db - 18) * 1.9);
+      ctx.strokeStyle = db >= 34 ? 'rgba(255,59,92,0.75)' : (db >= 26 ? 'rgba(255,184,48,0.65)' : 'rgba(46,229,157,0.5)');
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(playerX, floorY + 34, waveR, waveR * 0.35, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 影子
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath(); ctx.ellipse(playerX, floorY + 36, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 身体（弓腰蹑手蹑脚姿势）
+    ctx.fillStyle = '#3b82f6';
+    ctx.beginPath(); ctx.roundRect(playerX - 11, playerY - 38, 22, 28, 8); ctx.fill();
+    // 头
+    ctx.fillStyle = '#ffd5b8';
+    ctx.beginPath(); ctx.arc(playerX + 4, playerY - 48, 12, 0, Math.PI * 2); ctx.fill();
+    // 表情 emoji
+    ctx.font = '15px sans-serif';
+    ctx.fillText(db >= 34 ? '😱' : (pressing ? '😰' : '🤫'), playerX - 4, playerY - 43);
+
+    // 飞天拖鞋动画（失败时）
+    if (slipperAnim > 0) {
+      const t = Math.min(1, slipperAnim);
+      const sx = headX + (playerX - headX) * t;
+      const sy = headY - 10 + (playerY - 44 - headY) * t - Math.sin(t * Math.PI) * 55;
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(t * 10);
+      ctx.font = '32px sans-serif';
+      ctx.fillText('🩴', -16, 12);
+      ctx.restore();
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    drawScene();
+    requestAnimationFrame(loop);
+  }
+
+  // === 单指按住 & 键盘空格支持 ===
+  function setPress(v) {
+    if (!running) return;
+    pressing = v;
+    holdBtn.classList.toggle('pressing', v);
+  }
+  holdBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); setPress(true); });
+  window.addEventListener('pointerup', () => setPress(false));
+  window.addEventListener('pointercancel', () => setPress(false));
+  window.addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); setPress(true); } });
+  window.addEventListener('keyup', (e) => { if (e.code === 'Space') setPress(false); });
+
+  document.getElementById('againBtn').onclick = resetGame;
+  document.getElementById('resetBtn').onclick = resetGame;
+  document.getElementById('restartDeskBtn').onclick = resetGame;
+
+  function toggleSound() {
+    soundOn = !soundOn;
+    document.getElementById('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+    document.getElementById('toggleSoundDeskBtn').textContent = soundOn ? '音效：开' : '音效：关';
+    toast(soundOn ? '已开启音效' : '已静音');
+  }
+  document.getElementById('soundBtn').onclick = toggleSound;
+  document.getElementById('toggleSoundDeskBtn').onclick = toggleSound;
+
+  let shellOn = true;
+  document.getElementById('toggleShellBtn').onclick = (ev) => {
+    shellOn = !shellOn;
+    stageWrap.classList.toggle('clean-mode', !shellOn);
+    ev.target.textContent = shellOn ? '抖音小站壳：开' : '抖音小站壳：关';
+    ev.target.classList.toggle('active', shellOn);
+  };
+
+  let liked = false;
+  document.getElementById('likeBtn').onclick = () => {
+    liked = !liked;
+    document.getElementById('likeBtn').classList.toggle('liked', liked);
+    document.getElementById('likeNum').textContent = liked ? '41.3w' : '41.2w';
+  };
+  document.getElementById('cmtBtn').onclick = () => toast('热评：“97% 被翻身抓包，手汗都出来啦！”');
+  document.getElementById('shrBtn').onclick = () => toast('已复制链接，快发给熬夜搭子挑战！');
+  document.getElementById('copyBtn').onclick = () => {
+    navigator.clipboard?.writeText(curSummary).then(() => toast('战绩已复制，快去评论区晒分贝！')).catch(() => toast('战绩已生成'));
+  };
+
+  resizeCanvas();
+  resetGame();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

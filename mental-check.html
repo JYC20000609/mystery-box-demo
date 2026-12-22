@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>行为测谎仪：2026 精神状态诊断书｜抖音小站Demo</title>
+<style>
+  :root {
+    --bg: #0c0f14;
+    --card: #151a23;
+    --acid: #c8ff2e;
+    --pink: #fe2c55;
+    --cyan: #25f4ee;
+    --text: #f3f6ff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #06080c;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text);
+  }
+  .desktop-toolbar {
+    position: fixed; top: 16px; right: 20px; display: flex; gap: 8px; z-index: 999;
+  }
+  .desk-btn {
+    background: rgba(255,255,255,0.1); color: #fff;
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 999px;
+    padding: 7px 14px; font-size: 12px; cursor: pointer;
+  }
+  .desk-btn.active { background: var(--pink); border-color: var(--pink); }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%; height: 100%;
+    max-width: 430px; max-height: 932px;
+    aspect-ratio: 9 / 19.5;
+    background: radial-gradient(circle at 80% 10%, #1d2738 0%, #0c0f14 60%);
+    overflow: hidden;
+    border-radius: 26px;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.8), 0 0 0 1px rgba(200,255,46,0.2);
+    display: flex; flex-direction: column;
+  }
+  @media (max-width: 500px) {
+    .stage-wrap { max-width: 100%; max-height: 100%; border-radius: 0; aspect-ratio: auto; box-shadow: none; }
+    .desktop-toolbar { display: none !important; }
+  }
+
+  .top-bar {
+    padding: 14px 14px 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px dashed rgba(200,255,46,0.28);
+    background: rgba(12,15,20,0.88);
+    z-index: 15;
+  }
+  .brand { font-size: 13px; font-weight: 900; color: var(--acid); letter-spacing: .5px; display: flex; align-items: center; gap: 6px; }
+  .step-dots { display: flex; gap: 5px; }
+  .dot { width: 18px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.16); transition: all .25s; }
+  .dot.done { background: var(--acid); }
+  .dot.cur { background: var(--pink); width: 28px; }
+
+  .spy-strip {
+    background: rgba(200,255,46,0.1);
+    color: var(--acid);
+    font-size: 11px; font-weight: 700;
+    padding: 5px 14px;
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid rgba(200,255,46,0.16);
+  }
+
+  .arena {
+    flex: 1;
+    position: relative;
+    padding: 18px 54px 20px 18px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .stage-wrap.clean-mode .arena { padding-right: 18px; }
+
+  .test-kicker {
+    font-size: 11px; color: var(--cyan); font-weight: 800;
+    background: rgba(37,244,238,0.12); padding: 3px 10px; border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .test-title {
+    font-size: 21px; font-weight: 900; text-align: center; margin: 0 0 8px; line-height: 1.3;
+  }
+  .test-sub {
+    font-size: 12.5px; color: rgba(255,255,255,0.65); text-align: center; margin: 0 0 22px; line-height: 1.5;
+  }
+
+  .widget-box {
+    width: 100%;
+    background: var(--card);
+    border: 1.5px solid rgba(255,255,255,0.14);
+    border-radius: 18px;
+    padding: 20px 16px;
+    position: relative;
+    min-height: 250px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+  }
+
+  /* 关卡1: 99%加载条 */
+  .load-pct { font-size: 42px; font-weight: 900; color: var(--acid); font-variant-numeric: tabular-nums; margin-bottom: 10px; }
+  .load-track { width: 100%; height: 14px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
+  .load-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #25f4ee, #c8ff2e); transition: width .2s; }
+  .tap-btn {
+    background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.25);
+    color: #fff; font-size: 14px; font-weight: 800; padding: 11px 22px; border-radius: 12px; cursor: pointer;
+  }
+  .tap-btn:active { transform: scale(0.95); background: rgba(200,255,46,0.2); border-color: var(--acid); }
+
+  /* 关卡2: 关不掉的弹窗 */
+  .ad-modal {
+    width: 100%; background: linear-gradient(135deg, #ff9a00, #ff2e63);
+    border-radius: 14px; padding: 18px 14px; text-align: center; position: relative;
+    min-height: 185px; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  }
+  .ad-close {
+    position: absolute; top: 8px; right: 8px;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: rgba(0,0,0,0.55); color: #fff; border: 1px solid rgba(255,255,255,0.4);
+    font-size: 14px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: left .12s, top .12s;
+  }
+
+  /* 关卡3: 歪掉的相框 */
+  .frame-wrap {
+    width: 148px; height: 112px; border: 6px solid #e0b36c; border-radius: 6px;
+    background: linear-gradient(135deg, #2a3b5c, #1a243b);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    margin-bottom: 18px; box-shadow: 0 10px 24px rgba(0,0,0,0.5);
+    transition: transform .05s;
+  }
+  .angle-slider { width: 100%; accent-color: var(--acid); margin-bottom: 12px; }
+
+  /* 关卡4: 老板59秒语音 */
+  .wx-voice-card {
+    width: 100%; background: #ededed; color: #181818; border-radius: 14px; padding: 14px;
+  }
+  .voice-bubble {
+    background: #fff; border-radius: 10px; padding: 11px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-weight: 800; margin: 10px 0; cursor: pointer;
+    border: 1.5px solid #ddd;
+  }
+  .voice-wave { color: #07c160; font-size: 13px; }
+  .voice-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .v-btn {
+    flex: 1; padding: 10px; border-radius: 10px; border: none; font-weight: 800; font-size: 13px; cursor: pointer;
+  }
+
+  /* 关卡5: 千万别点红按钮 */
+  .big-red {
+    width: 150px; height: 150px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff7675 0%, #e5243b 60%, #7d0a18 100%);
+    border: 5px solid #ffb8b8;
+    box-shadow: 0 12px 35px rgba(229, 36, 59, 0.55), inset 0 -8px 16px rgba(0,0,0,0.35);
+    color: #fff; font-size: 18px; font-weight: 900; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: transform .1s;
+  }
+  .big-red:active { transform: scale(0.92); }
+  .countdown-chip {
+    margin-top: 14px; font-size: 13px; color: var(--acid); font-weight: 800;
+  }
+
+  /* 抖音悬浮栏 */
+  .dy-sidebar {
+    position: absolute; right: 8px; bottom: 130px;
+    display: flex; flex-direction: column; align-items: center; gap: 14px; z-index: 20;
+    transition: opacity .25s;
+  }
+  .stage-wrap.clean-mode .dy-sidebar { opacity: 0; pointer-events: none; }
+  .dy-act { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+  .dy-ico {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .dy-act.liked .dy-ico { color: var(--pink); border-color: var(--pink); }
+  .dy-num { font-size: 10.5px; font-weight: 700; }
+
+  /* 诊断报告海报 */
+  .report-screen {
+    position: absolute; inset: 0; z-index: 50;
+    background: #0b0e14;
+    padding: 16px;
+    overflow-y: auto;
+    display: none; flex-direction: column;
+  }
+  .report-screen.show { display: flex; }
+  .poster {
+    background: linear-gradient(160deg, #171f2e 0%, #0e131c 100%);
+    border: 2px solid var(--acid);
+    border-radius: 20px;
+    padding: 18px 16px;
+    position: relative;
+    box-shadow: 0 18px 46px rgba(0,0,0,0.65);
+  }
+  .poster-tag {
+    display: inline-block; background: var(--acid); color: #0b0e14;
+    font-size: 11px; font-weight: 900; padding: 3px 9px; border-radius: 6px; margin-bottom: 8px;
+  }
+  .poster-stamp {
+    position: absolute; top: 14px; right: 14px;
+    border: 2.5px solid var(--pink); color: var(--pink);
+    font-weight: 900; font-size: 14px; padding: 3px 9px; border-radius: 8px; transform: rotate(9deg);
+  }
+  .diag-name { font-size: 23px; font-weight: 900; margin: 0 70px 8px 0; color: #fff; line-height: 1.25; }
+  .diag-quote {
+    font-size: 13px; color: var(--acid); font-weight: 700; margin-bottom: 12px;
+    background: rgba(200,255,46,0.08); padding: 8px 10px; border-radius: 10px;
+  }
+  .evidence-list {
+    display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px;
+  }
+  .ev-item {
+    background: rgba(255,255,255,0.05); border-left: 3px solid var(--cyan);
+    padding: 8px 10px; border-radius: 0 8px 8px 0;
+    font-size: 12px; line-height: 1.45; color: #dce6f8;
+  }
+  .ev-item b { color: #ffcf5c; }
+  .rx-box {
+    background: rgba(254,44,85,0.14); border: 1px dashed rgba(254,44,85,0.5);
+    border-radius: 12px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5; color: #ffadc0;
+    margin-bottom: 14px;
+  }
+  .rep-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .btn-main {
+    flex: 1.3; background: var(--acid); color: #0c0f14; border: none;
+    border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 900; cursor: pointer;
+  }
+  .btn-sub {
+    flex: 1; background: rgba(255,255,255,0.1); color: #fff;
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 12px;
+    padding: 12px 8px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+
+  .toast {
+    position: absolute; top: 82px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.88); color: var(--acid); font-size: 12px;
+    padding: 7px 14px; border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 90;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="desktop-toolbar">
+  <button class="desk-btn active" id="toggleShellBtn">抖音小站壳：开</button>
+  <button class="desk-btn" id="restartDeskBtn">重测一次</button>
+</div>
+
+<div class="stage-wrap" id="stageWrap">
+  <div class="top-bar">
+    <div class="brand">🧪 2026 行为测谎仪</div>
+    <div class="step-dots" id="stepDots">
+      <div class="dot cur"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+  </div>
+  <div class="spy-strip">
+    <span id="spyStatus">● 正在采集你的真实微操反应（非问卷！）</span>
+    <span id="spyCounter">测谎采样中</span>
+  </div>
+
+  <div class="arena" id="arena"></div>
+
+  <div class="dy-sidebar">
+    <div class="dy-act" id="likeBtn"><div class="dy-ico">♥</div><span class="dy-num" id="likeNum">53.4w</span></div>
+    <div class="dy-act" id="cmtBtn"><div class="dy-ico">💬</div><span class="dy-num">11.2w</span></div>
+    <div class="dy-act" id="shrBtn"><div class="dy-ico">↗</div><span class="dy-num">29.7w</span></div>
+  </div>
+
+  <div class="report-screen" id="reportScreen">
+    <div class="poster">
+      <span class="poster-tag">2026 精神状态实时诊断书</span>
+      <div class="poster-stamp" id="repStamp">急需丝瓜汤</div>
+      <h2 class="diag-name" id="repTitle">重度赛博躁郁狂</h2>
+      <div class="diag-quote" id="repQuote"></div>
+      <div class="evidence-list" id="evidenceList"></div>
+      <div class="rx-box" id="repRx"></div>
+    </div>
+    <div class="rep-actions">
+      <button class="btn-main" id="copyRepBtn">复制诊断书发群晒图</button>
+      <button class="btn-sub" id="retryRepBtn">不服重测</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(() => {
+  let audioCtx = null;
+  function beep(f = 700, d = 0.06, t = 'triangle', g = 0.05) {
+    try {
+      if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+      if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const o = audioCtx.createOscillator(), gn = audioCtx.createGain();
+      o.type = t; o.frequency.value = f;
+      gn.gain.setValueAtTime(g, audioCtx.currentTime);
+      gn.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+      o.connect(gn); gn.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + d);
+    } catch {}
+  }
+
+  const arena = document.getElementById('arena');
+  const stepDots = document.getElementById('stepDots');
+  const spyCounter = document.getElementById('spyCounter');
+  const reportScreen = document.getElementById('reportScreen');
+  const stageWrap = document.getElementById('stageWrap');
+  const toastEl = document.getElementById('toast');
+
+  function toast(m) {
+    toastEl.textContent = m; toastEl.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+
+  // 暗中记录的 5 项行为罪证
+  let metrics = {};
+  let activeTimers = [];
+  function clearTimers() { activeTimers.forEach(id => { clearTimeout(id); clearInterval(id); }); activeTimers = []; }
+
+  function setStep(idx) {
+    Array.from(stepDots.children).forEach((d, i) => {
+      d.className = 'dot' + (i < idx ? ' done' : (i === idx ? ' cur' : ''));
+    });
+    spyCounter.textContent = `测试 ${idx + 1} / 5`;
+  }
+
+  // === 测试 1：卡在 99% 的加载条 ===
+  function runTest1() {
+    clearTimers(); setStep(0);
+    metrics.loadTaps = 0;
+    arena.innerHTML = `
+      <span class="test-kicker">测试 1 / 5 · 网络耐心实测</span>
+      <h2 class="test-title">正在加载你的专属大奖…</h2>
+      <p class="test-sub">请稍等，马上就好（真的马上）</p>
+      <div class="widget-box" id="loadBox">
+        <div class="load-pct" id="loadPct">0%</div>
+        <div class="load-track"><div class="load-fill" id="loadFill"></div></div>
+        <button class="tap-btn" id="nudgeBtn">⚡ 点击加速加载</button>
+      </div>
+    `;
+    const pctEl = document.getElementById('loadPct');
+    const fillEl = document.getElementById('loadFill');
+    const nudgeBtn = document.getElementById('nudgeBtn');
+
+    let p = 0;
+    const grow = setInterval(() => {
+      p = Math.min(99, p + 18);
+      pctEl.textContent = p + '%';
+      fillEl.style.width = p + '%';
+      if (p >= 99) clearInterval(grow);
+    }, 110);
+    activeTimers.push(grow);
+
+    nudgeBtn.onclick = () => {
+      metrics.loadTaps++;
+      beep(520 + metrics.loadTaps * 35, 0.05);
+      pctEl.textContent = '99.' + Math.min(99, metrics.loadTaps * 7) + '%';
+      nudgeBtn.textContent = metrics.loadTaps > 6 ? `😡 别戳了！(已催 ${metrics.loadTaps} 次)` : `⚡ 正在拼命催促 (${metrics.loadTaps})`;
+    };
+
+    activeTimers.push(setTimeout(() => runTest2(), 4200));
+  }
+
+  // === 测试 2：关不掉的假关闭弹窗 ===
+  function runTest2() {
+    clearTimers(); setStep(1);
+    metrics.adMisses = 0;
+    const t0 = performance.now();
+    arena.innerHTML = `
+      <span class="test-kicker">测试 2 / 5 · 情绪稳定实测</span>
+      <h2 class="test-title">请关闭这个烦人的广告</h2>
+      <p class="test-sub">点一下右上角 × 就能继续</p>
+      <div class="widget-box">
+        <div class="ad-modal" id="adModal">
+          <button class="ad-close" id="adClose">×</button>
+          <div style="font-size:28px;margin-bottom:6px;">🎁</div>
+          <div style="font-size:17px;font-weight:900;">恭喜你！差点领到 1000 万！</div>
+          <div style="font-size:12px;opacity:.9;margin-top:6px;">（点 × 即可跳过本页）</div>
+        </div>
+      </div>
+    `;
+    const btn = document.getElementById('adClose');
+    btn.onclick = () => {
+      metrics.adMisses++;
+      beep(260, 0.08, 'sawtooth');
+      if (metrics.adMisses < 3) {
+        btn.style.right = 'auto';
+        btn.style.left = (12 + Math.random() * 72) + '%';
+        btn.style.top = (10 + Math.random() * 70) + '%';
+        toast(metrics.adMisses === 1 ? '哎呀没点准，按钮跑了！' : '就差一点点了哈哈！');
+      } else {
+        metrics.adTime = ((performance.now() - t0) / 1000).toFixed(1);
+        beep(880, 0.08);
+        runTest3();
+      }
+    };
+    activeTimers.push(setTimeout(() => {
+      metrics.adTime = '放弃';
+      runTest3();
+    }, 6500));
+  }
+
+  // === 测试 3：歪掉 4.5° 的强迫症相框 ===
+  function runTest3() {
+    clearTimers(); setStep(2);
+    const t0 = performance.now();
+    let angle = 4.5;
+    arena.innerHTML = `
+      <span class="test-kicker">测试 3 / 5 · 强迫症程度实测</span>
+      <h2 class="test-title">墙上的画好像挂歪了…</h2>
+      <p class="test-sub">拖动滑块把它扶正，觉得差不多就点确认</p>
+      <div class="widget-box">
+        <div class="frame-wrap" id="frameWrap" style="transform:rotate(4.5deg)">
+          <div style="font-size:26px;">🖼️</div>
+          <div style="font-size:12px;color:#ffd466;font-weight:800;margin-top:4px;" id="angleTxt">+4.5°</div>
+        </div>
+        <input class="angle-slider" id="angleSlider" type="range" min="-8" max="8" step="0.1" value="4.5" />
+        <button class="tap-btn" id="confirmAngle">差不多行了，下一步</button>
+      </div>
+    `;
+    const slider = document.getElementById('angleSlider');
+    const wrap = document.getElementById('frameWrap');
+    const txt = document.getElementById('angleTxt');
+    let adjusts = 0;
+    slider.oninput = () => {
+      adjusts++;
+      angle = parseFloat(slider.value);
+      wrap.style.transform = `rotate(${angle}deg)`;
+      txt.textContent = (angle > 0 ? '+' : '') + angle.toFixed(1) + '°';
+    };
+    document.getElementById('confirmAngle').onclick = () => {
+      metrics.finalAngle = Math.abs(angle).toFixed(1);
+      metrics.angleAdjusts = adjusts;
+      metrics.angleSec = ((performance.now() - t0) / 1000).toFixed(1);
+      beep(740, 0.06);
+      runTest4();
+    };
+  }
+
+  // === 测试 4：老板发来 59 秒语音 ===
+  function runTest4() {
+    clearTimers(); setStep(3);
+    const t0 = performance.now();
+    arena.innerHTML = `
+      <span class="test-kicker">测试 4 / 5 · 职场耐受度实测</span>
+      <h2 class="test-title">下班后老板发来一条语音</h2>
+      <p class="test-sub">请认真听完老板的重要指示（或做出你的真实反应）</p>
+      <div class="widget-box">
+        <div class="wx-voice-card">
+          <div style="font-size:12px;color:#666;font-weight:700;">👨‍🦲 老板（周五 21:38）</div>
+          <div class="voice-bubble" id="voiceBubble">
+            <span>🔊 59"</span>
+            <span class="voice-wave" id="voiceWave">正在播放 00:01…</span>
+          </div>
+          <div id="voiceSub" style="font-size:11.5px;color:#888;">“那个…小张啊…就是说我们这个底层逻辑啊…”</div>
+          <div class="voice-actions">
+            <button class="v-btn" id="transBtn" style="background:#e0e0e0;color:#222;">转文字</button>
+            <button class="v-btn" id="skipVoiceBtn" style="background:#fe2c55;color:#fff;">已读不回直接跑</button>
+          </div>
+        </div>
+      </div>
+    `;
+    let sec = 1;
+    const iv = setInterval(() => {
+      sec++;
+      const el = document.getElementById('voiceWave');
+      if (el) el.textContent = `正在播放 00:${String(sec).padStart(2,'0')}…`;
+      if (sec >= 6) {
+        metrics.voiceAction = '听完忍耐';
+        metrics.voiceSec = sec;
+        runTest5();
+      }
+    }, 1000);
+    activeTimers.push(iv);
+
+    document.getElementById('transBtn').onclick = () => {
+      beep(240, 0.08, 'sawtooth');
+      document.getElementById('voiceSub').textContent = '❌ 转文字失败：对方口音夹杂 8 个英文黑话，无法识别';
+    };
+    document.getElementById('skipVoiceBtn').onclick = () => {
+      metrics.voiceAction = '秒跑';
+      metrics.voiceSec = ((performance.now() - t0) / 1000).toFixed(1);
+      beep(660, 0.07);
+      runTest5();
+    };
+  }
+
+  // === 测试 5：千万别点红按钮 ===
+  function runTest5() {
+    clearTimers(); setStep(4);
+    const t0 = performance.now();
+    metrics.pressedRed = false;
+    metrics.redMs = 0;
+    arena.innerHTML = `
+      <span class="test-kicker">终极测试 5 / 5 · 反骨服从性实测</span>
+      <h2 class="test-title">千万不要按这个红色按钮！</h2>
+      <p class="test-sub">只要忍住 4 秒不按，就能拿到完美体检报告</p>
+      <div class="widget-box">
+        <button class="big-red" id="bigRed">
+          <span>DO NOT</span>
+          <span style="font-size:13px;font-weight:700;margin-top:4px;">千万别按！</span>
+        </button>
+        <div class="countdown-chip" id="redCd">还需忍住 4.0 秒…</div>
+      </div>
+    `;
+    let left = 4.0;
+    const iv = setInterval(() => {
+      left = Math.max(0, left - 0.1);
+      const cd = document.getElementById('redCd');
+      if (cd) cd.textContent = `还需忍住 ${left.toFixed(1)} 秒…`;
+      if (left <= 0) {
+        clearInterval(iv);
+        showReport();
+      }
+    }, 100);
+    activeTimers.push(iv);
+
+    document.getElementById('bigRed').onclick = () => {
+      metrics.pressedRed = true;
+      metrics.redMs = Math.round(performance.now() - t0);
+      beep(190, 0.22, 'sawtooth', 0.09);
+      showReport();
+    };
+  }
+
+  // === 生成 2026 热梗诊断书 ===
+  let shareSummary = '';
+  function showReport() {
+    clearTimers();
+    const impatient = metrics.loadTaps >= 5 || metrics.voiceAction === '秒跑';
+    const ocd = parseFloat(metrics.finalAngle) <= 0.2;
+    const rebel = metrics.pressedRed;
+
+    let stamp = '急需丝瓜汤', title = '', quote = '', rx = '';
+    if (rebel && impatient) {
+      stamp = '夯爆了';
+      title = '暴躁反骨·赛博躁郁体';
+      quote = '“别人的底线是原则，你的底线是加载超过 2 秒。”';
+      rx = '💊 2026 处方：肝火过旺，建议今晚立刻喝三碗【丝瓜汤】下下火；少追虚无缥缈的【大结果】，多【爱你老己】！';
+    } else if (ocd) {
+      stamp = '手搓大师';
+      title = '强迫症天花板·微米级淡人';
+      quote = '“连挂歪的画都要死磕到 0.0°，这班你上得肯定挺烧心吧？”';
+      rx = '💊 2026 处方：凡事不用亲自【手搓】到 100 分，偶尔摆烂也能活得【不烧心】，记住：我的身材很曼妙，别人爱咋咋地！';
+    } else if (rebel) {
+      stamp = '天生反骨';
+      title = '嘴硬手贱·逆反实验体';
+      quote = `“明知写着千万别按，你在第 ${metrics.redMs} 毫秒还是按了——好奇心杀死猫，但杀不死你。”`;
+      rx = '💊 2026 处方：你天生适合当甲方的克星！新的一年继续保持反骨，拒绝内耗，【爱你老己】排第一！';
+    } else {
+      stamp = '不烧心';
+      title = '顶级松弛·稀缺情绪稳定怪';
+      quote = '“在全网都在发疯的 2026 年，你居然连红按钮都忍住了，心态稳得夯爆了！”';
+      rx = '💊 2026 处方：全网最稀缺的【不烧心】体质！建议把这份诊断书发群里，气死你那些一碰就炸的朋友。';
+    }
+
+    const evs = [
+      `① 面对卡死在 99% 的加载条，你狂催了 <b>${metrics.loadTaps} 次</b>${metrics.loadTaps >= 6 ? '（手指差点搓冒烟）' : '（情绪竟然挺稳）'}。`,
+      `② 面对乱跑的关闭按钮，你追着点破防了 <b>${metrics.adMisses} 次</b>。`,
+      `③ 面对歪掉的相框，最终调到误差 <b>${metrics.finalAngle}°</b>${ocd ? '（强迫症晚期实锤）' : '（主打一个差不多得了）'}。`,
+      `④ 老板 59" 语音：你选择 <b>${metrics.voiceAction === '秒跑' ? `第 ${metrics.voiceSec} 秒光速已读不回` : '硬着头皮听了下去'}</b>。`,
+      `⑤ 面对“千万别按”红按钮：<b>${metrics.pressedRed ? `仅忍了 ${metrics.redMs} 毫秒就手贱按爆` : '硬生生忍完 4 秒没按！'}</b>`
+    ];
+
+    document.getElementById('repStamp').textContent = stamp;
+    document.getElementById('repTitle').textContent = title;
+    document.getElementById('repQuote').textContent = quote;
+    document.getElementById('evidenceList').innerHTML = evs.map(e => `<div class="ev-item">${e}</div>`).join('');
+    document.getElementById('repRx').textContent = rx;
+
+    shareSummary = `刚测完抖音小站《2026行为测谎仪》，被暗中抓包：加载条狂戳${metrics.loadTaps}下、红按钮${metrics.pressedRed ? metrics.redMs+'ms就按爆' : '硬忍4秒没按'}，确诊【${title}】！快来看看你啥精神状态！`;
+    reportScreen.classList.add('show');
+    beep(880, 0.14);
+  }
+
+  function startAll() {
+    reportScreen.classList.remove('show');
+    runTest1();
+  }
+
+  document.getElementById('retryRepBtn').onclick = startAll;
+  document.getElementById('restartDeskBtn').onclick = startAll;
+  document.getElementById('copyRepBtn').onclick = () => {
+    navigator.clipboard?.writeText(shareSummary).then(() => toast('诊断书文案已复制，快发群里互相吐槽！')).catch(() => toast('已生成诊断书'));
+  };
+
+  let shellOn = true;
+  document.getElementById('toggleShellBtn').onclick = (ev) => {
+    shellOn = !shellOn;
+    stageWrap.classList.toggle('clean-mode', !shellOn);
+    ev.target.textContent = shellOn ? '抖音小站壳：开' : '抖音小站壳：关';
+    ev.target.classList.toggle('active', shellOn);
+  };
+  let liked = false;
+  document.getElementById('likeBtn').onclick = () => {
+    liked = !liked;
+    document.getElementById('likeBtn').classList.toggle('liked', liked);
+    document.getElementById('likeNum').textContent = liked ? '53.5w' : '53.4w';
+  };
+  document.getElementById('cmtBtn').onclick = () => toast('热评：“红按钮我 380ms 就按了哈哈哈哈！”');
+  document.getElementById('shrBtn').onclick = () => toast('已复制测试链接，快发给朋友测谎！');
+
+  startAll();
+})();
+</script>
+</body>
+</html>

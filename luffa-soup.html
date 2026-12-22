@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>“喝丝瓜汤”终极拉扯｜抖音小站Demo</title>
+<style>
+  :root {
+    --green: #72ef6c;
+    --pink: #fe2c55;
+    --gold: #ffd452;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #071009;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+  }
+  .desktop-toolbar { position: fixed; top: 16px; right: 20px; display: flex; gap: 8px; z-index: 999; }
+  .desk-btn {
+    background: rgba(255,255,255,0.1); color: #fff;
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 999px;
+    padding: 7px 14px; font-size: 12px; cursor: pointer;
+  }
+  .desk-btn.active { background: var(--pink); border-color: var(--pink); }
+
+  .stage-wrap {
+    position: relative; width: 100%; height: 100%;
+    max-width: 430px; max-height: 932px; aspect-ratio: 9 / 19.5;
+    background: linear-gradient(180deg, #162b19 0%, #0d1810 100%);
+    overflow: hidden; border-radius: 26px;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.85), 0 0 0 1px rgba(114,239,108,0.28);
+    display: flex; flex-direction: column;
+  }
+  @media (max-width: 500px) {
+    .stage-wrap { max-width: 100%; max-height: 100%; border-radius: 0; aspect-ratio: auto; box-shadow: none; }
+    .desktop-toolbar { display: none !important; }
+  }
+
+  .hud {
+    padding: 12px 14px 8px;
+    background: rgba(9, 20, 11, 0.9);
+    border-bottom: 1.5px solid rgba(114,239,108,0.25);
+    display: flex; justify-content: space-between; align-items: center;
+    z-index: 15;
+  }
+  .hud-title { font-size: 14px; font-weight: 900; color: var(--green); }
+  .hud-right { display: flex; gap: 10px; align-items: center; font-size: 13px; font-weight: 800; }
+  .hp-hearts { letter-spacing: 2px; }
+  .time-left { color: var(--gold); font-variant-numeric: tabular-nums; }
+
+  .boss-banner {
+    background: rgba(114, 239, 108, 0.14);
+    border-bottom: 1px solid rgba(114,239,108,0.25);
+    padding: 6px 12px; text-align: center; font-size: 12.5px; font-weight: 800; color: #d5ffd1;
+  }
+
+  .canvas-box {
+    flex: 1; position: relative; touch-action: none; cursor: ew-resize;
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+
+  .bottom-tip {
+    padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
+    background: rgba(8, 16, 10, 0.94);
+    border-top: 1px solid rgba(114,239,108,0.2);
+    text-align: center; font-size: 12px; color: #b8e6b4; font-weight: 700;
+  }
+
+  .dy-sidebar {
+    position: absolute; right: 8px; bottom: 96px;
+    display: flex; flex-direction: column; align-items: center; gap: 14px; z-index: 25;
+    transition: opacity .25s;
+  }
+  .stage-wrap.clean-mode .dy-sidebar { opacity: 0; pointer-events: none; }
+  .dy-act { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+  .dy-ico {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .dy-act.liked .dy-ico { color: var(--pink); border-color: var(--pink); }
+  .dy-num { font-size: 10.5px; font-weight: 700; }
+
+  .ending-overlay {
+    position: absolute; inset: 0; z-index: 60;
+    background: rgba(7, 16, 9, 0.9); backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; padding: 18px;
+    opacity: 0; pointer-events: none; transition: opacity .3s;
+  }
+  .ending-overlay.show { opacity: 1; pointer-events: auto; }
+  .ending-card {
+    width: 100%; background: linear-gradient(160deg, #1b361e 0%, #0d1a0f 100%);
+    border: 1.5px solid var(--green); border-radius: 22px; padding: 20px 18px; position: relative;
+  }
+  .stamp {
+    position: absolute; top: 14px; right: 14px;
+    border: 2px solid var(--gold); color: var(--gold);
+    padding: 3px 10px; border-radius: 8px; font-weight: 900; font-size: 15px; transform: rotate(9deg);
+  }
+  .end-title { font-size: 21px; font-weight: 900; margin: 6px 76px 10px 0; }
+  .end-desc { font-size: 13.5px; line-height: 1.6; color: #ddffdb; background: rgba(0,0,0,0.34); padding: 12px; border-radius: 12px; margin-bottom: 14px; }
+  .end-actions { display: flex; gap: 8px; }
+  .btn-main {
+    flex: 1.3; background: linear-gradient(90deg, #72ef6c, #25f4ee); color: #071408;
+    border: none; font-weight: 900; font-size: 14px; padding: 12px; border-radius: 12px; cursor: pointer;
+  }
+  .btn-sub {
+    flex: 1; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22);
+    color: #fff; font-weight: 700; font-size: 13px; padding: 12px 6px; border-radius: 12px; cursor: pointer;
+  }
+  .toast {
+    position: absolute; top: 82px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.88); color: var(--green); font-size: 12px;
+    padding: 6px 14px; border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 90;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="desktop-toolbar">
+  <button class="desk-btn active" id="toggleShellBtn">抖音小站壳：开</button>
+  <button class="desk-btn" id="restartDeskBtn">重新躲汤</button>
+</div>
+
+<div class="stage-wrap" id="stageWrap">
+  <div class="hud">
+    <div class="hud-title">🥣 丝瓜汤终极拉扯</div>
+    <div class="hud-right">
+      <span class="hp-hearts" id="hpTxt">❤️❤️❤️</span>
+      <span class="time-left" id="timeTxt">25.0s</span>
+    </div>
+  </div>
+  <div class="boss-banner" id="bossLine">👵 “看你脸色就是肝火太旺！快喝完这碗丝瓜汤下下火！”</div>
+
+  <div class="canvas-box" id="canvasBox">
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <div class="bottom-tip">👆 左右拖动小人（或按 ← → 键）躲开满屏丝瓜汤！接金色【爱你老己】可获护盾！</div>
+
+  <div class="dy-sidebar">
+    <div class="dy-act" id="likeBtn"><div class="dy-ico">♥</div><span class="dy-num" id="likeNum">88.2w</span></div>
+    <div class="dy-act" id="cmtBtn"><div class="dy-ico">💬</div><span class="dy-num">24.6w</span></div>
+    <div class="dy-act" id="shrBtn"><div class="dy-ico">↗</div><span class="dy-num">41.5w</span></div>
+  </div>
+
+  <div class="ending-overlay" id="endingOverlay">
+    <div class="ending-card">
+      <div class="stamp" id="endStamp">逃出生天</div>
+      <div style="font-size:11px;color:#72ef6c;font-weight:800;">2026 客厅极限生存战报</div>
+      <h2 class="end-title" id="endTitle">保住情绪价值！</h2>
+      <div class="end-desc" id="endDesc"></div>
+      <div class="end-actions">
+        <button class="btn-main" id="againBtn">不喝！再来一局</button>
+        <button class="btn-sub" id="copyBtn">复制战绩晒评</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(() => {
+  let audioCtx = null;
+  function beep(f = 500, d = 0.08, t = 'triangle', g = 0.06) {
+    try {
+      if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+      if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const o = audioCtx.createOscillator(), gn = audioCtx.createGain();
+      o.type = t; o.frequency.value = f;
+      gn.gain.setValueAtTime(g, audioCtx.currentTime);
+      gn.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+      o.connect(gn); gn.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + d);
+    } catch {}
+  }
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const hpTxt = document.getElementById('hpTxt');
+  const timeTxt = document.getElementById('timeTxt');
+  const bossLine = document.getElementById('bossLine');
+  const endingOverlay = document.getElementById('endingOverlay');
+  const stageWrap = document.getElementById('stageWrap');
+  const toastEl = document.getElementById('toast');
+
+  function toast(m) {
+    toastEl.textContent = m; toastEl.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => toastEl.classList.remove('show'), 1500);
+  }
+
+  const BOSS_LINES = [
+    '👵 “看你脸色就是肝火太旺！快喝碗丝瓜汤！”',
+    '👵 “别说工作累，那都是上火！喝汤就好了！”',
+    '👵 “不喝就是不听话！加特林丝瓜汤模式启动！”'
+  ];
+  const PLAYER_MOANS = ['我加班好累…', '不想相亲…', '我的身材很曼妙！', '放我回房间！', '我真没上火！'];
+
+  let W = 380, H = 560;
+  let playerX = 190, targetX = 190, hp = 3, shield = 0, timeLeft = 25.0, dodged = 0;
+  let bossX = 190, bossDir = 1, spawnTimer = 0, running = true, lastTs = performance.now();
+  let bullets = [], keys = { left: false, right: false }, moanIdx = 0, moanTimer = 0;
+  let curSummary = '';
+
+  function resize() {
+    const r = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+
+  function resetGame() {
+    playerX = W / 2; targetX = W / 2;
+    bossX = W / 2; hp = 3; shield = 0; timeLeft = 25.0; dodged = 0;
+    bullets = []; spawnTimer = 0.25; running = true;
+    hpTxt.textContent = '❤️❤️❤️';
+    bossLine.textContent = BOSS_LINES[0];
+    endingOverlay.classList.remove('show');
+  }
+
+  function finish(won) {
+    running = false;
+    const stamp = document.getElementById('endStamp');
+    const title = document.getElementById('endTitle');
+    const desc = document.getElementById('endDesc');
+    if (won) {
+      beep(820, 0.16);
+      stamp.textContent = '夯爆了';
+      title.textContent = '丝滑逃出客厅！';
+      desc.textContent = `你顶着满屏加特林丝瓜汤，一口没喝成功躲掉 ${dodged} 碗热汤并冲出客厅大门！今晚彻底【不烧心】，继续【爱你老己】！`;
+      curSummary = `我在抖音小站《喝丝瓜汤终极拉扯》一口没喝，极限躲掉${dodged}碗丝瓜汤成功逃出客厅！你能撑满25秒吗？`;
+    } else {
+      beep(210, 0.28, 'sawtooth', 0.08);
+      stamp.textContent = '灌饱了';
+      title.textContent = '被迫连干三大碗丝瓜汤';
+      desc.textContent = `坚持了 ${(25 - timeLeft).toFixed(1)} 秒，躲掉 ${dodged} 碗后还是被灌满三碗热汤……现在肝火彻底灭了，但灵魂也跟着升天了。`;
+      curSummary = `我在抖音小站《喝丝瓜汤终极拉扯》坚持了${(25 - timeLeft).toFixed(1)}秒，躲掉${dodged}碗还是被强行灌饱！快来看看你能撑几秒！`;
+    }
+    endingOverlay.classList.add('show');
+  }
+
+  function update(dt) {
+    if (!running) return;
+    timeLeft = Math.max(0, timeLeft - dt);
+    timeTxt.textContent = timeLeft.toFixed(1) + 's';
+    if (timeLeft <= 0) return finish(true);
+
+    // 阶段加速
+    const phase = timeLeft < 8 ? 2 : (timeLeft < 16 ? 1 : 0);
+    bossLine.textContent = BOSS_LINES[phase];
+
+    // Boss 左右游走
+    bossX += bossDir * (105 + phase * 55) * dt;
+    if (bossX < 46) { bossX = 46; bossDir = 1; }
+    if (bossX > W - 46) { bossX = W - 46; bossDir = -1; }
+
+    // 玩家移动
+    if (keys.left) targetX -= 320 * dt;
+    if (keys.right) targetX += 320 * dt;
+    targetX = Math.max(26, Math.min(W - 26, targetX));
+    playerX += (targetX - playerX) * Math.min(1, dt * 16);
+
+    if (shield > 0) shield = Math.max(0, shield - dt);
+    moanTimer += dt;
+    if (moanTimer > 2.6) { moanTimer = 0; moanIdx = (moanIdx + 1) % PLAYER_MOANS.length; }
+
+    // 发射丝瓜汤弹幕 & 护盾道具
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnTimer = phase === 2 ? 0.26 : (phase === 1 ? 0.40 : 0.56);
+      const isBuff = Math.random() < 0.12;
+      const spread = (Math.random() - 0.5) * (phase === 2 ? 150 : 80);
+      bullets.push({
+        x: bossX + (Math.random() - 0.5) * 24,
+        y: 72,
+        vx: spread,
+        vy: 195 + phase * 65 + Math.random() * 55,
+        buff: isBuff,
+        ico: isBuff ? '✨' : (Math.random() < 0.65 ? '🥣' : '🥒')
+      });
+    }
+
+    const playerY = H - 56;
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i];
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.x < 16 || b.x > W - 16) b.vx *= -1;
+
+      const dist = Math.hypot(b.x - playerX, b.y - playerY);
+      if (dist < 28) {
+        bullets.splice(i, 1);
+        if (b.buff) {
+          shield = 3.5;
+          beep(920, 0.12);
+          toast('✨ 触发【爱你老己】护盾 3.5 秒！');
+        } else if (shield > 0) {
+          dodged++;
+          beep(680, 0.06);
+        } else {
+          hp--;
+          hpTxt.textContent = '❤️'.repeat(Math.max(0, hp)) + '🖤'.repeat(Math.max(0, 3 - hp));
+          beep(220, 0.14, 'sawtooth', 0.07);
+          if (hp <= 0) return finish(false);
+        }
+        continue;
+      }
+      if (b.y > H + 30) {
+        if (!b.buff) dodged++;
+        bullets.splice(i, 1);
+      }
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // 客厅微弱网格地板线
+    ctx.strokeStyle = 'rgba(114,239,108,0.07)';
+    ctx.lineWidth = 1;
+    for (let y = 80; y < H; y += 44) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    // 顶部 Boss
+    ctx.save();
+    ctx.font = '46px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('👵', bossX, 58);
+    ctx.font = '24px sans-serif';
+    ctx.fillText('🥣', bossX + 26, 62);
+    ctx.restore();
+
+    // 弹幕
+    bullets.forEach((b) => {
+      ctx.save();
+      if (b.buff) {
+        ctx.fillStyle = 'rgba(255,212,82,0.28)';
+        ctx.beginPath(); ctx.arc(b.x, b.y - 6, 18, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.font = '26px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(b.ico, b.x, b.y + 4);
+      ctx.restore();
+    });
+
+    // 玩家小人 + 委屈气泡 + 护盾
+    const py = H - 56;
+    if (shield > 0) {
+      ctx.strokeStyle = '#ffd452';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(playerX, py - 4, 30, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.font = '38px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(shield > 0 ? '😎' : '🏃', playerX, py + 8);
+
+    // 委屈小气泡
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.beginPath(); ctx.roundRect(playerX - 52, py - 52, 104, 22, 11); ctx.fill();
+    ctx.fillStyle = '#e8ffe5';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(PLAYER_MOANS[moanIdx], playerX, py - 37);
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  const box = document.getElementById('canvasBox');
+  function setPointer(clientX) {
+    const r = box.getBoundingClientRect();
+    targetX = clientX - r.left;
+  }
+  box.addEventListener('pointerdown', (e) => setPointer(e.clientX));
+  box.addEventListener('pointermove', (e) => { if (e.buttons > 0 || e.pointerType === 'touch') setPointer(e.clientX); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true; if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true; });
+  window.addEventListener('keyup', (e) => { if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false; if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false; });
+
+  document.getElementById('againBtn').onclick = resetGame;
+  document.getElementById('restartDeskBtn').onclick = resetGame;
+  document.getElementById('copyBtn').onclick = () => {
+    navigator.clipboard?.writeText(curSummary).then(() => toast('战绩已复制！')).catch(() => toast('战绩已生成'));
+  };
+  let shellOn = true;
+  document.getElementById('toggleShellBtn').onclick = (ev) => {
+    shellOn = !shellOn;
+    stageWrap.classList.toggle('clean-mode', !shellOn);
+    ev.target.textContent = shellOn ? '抖音小站壳：开' : '抖音小站壳：关';
+    ev.target.classList.toggle('active', shellOn);
+  };
+  let liked = false;
+  document.getElementById('likeBtn').onclick = () => {
+    liked = !liked;
+    document.getElementById('likeBtn').classList.toggle('liked', liked);
+    document.getElementById('likeNum').textContent = liked ? '88.3w' : '88.2w';
+  };
+  document.getElementById('cmtBtn').onclick = () => toast('热评：“最后 8 秒丝瓜汤加特林给我笑喷了！”');
+  document.getElementById('shrBtn').onclick = () => toast('已复制链接，快发给朋友一起躲丝瓜汤！');
+
+  resize();
+  resetGame();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
