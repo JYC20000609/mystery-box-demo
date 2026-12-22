@@ -737,54 +737,54 @@
     return res;
   }
 
-  // === 3. 4 大阶梯仓库 + 经蒙特卡洛校准的硬核均衡爆率（赚亏同量级，无脑卖老王稳亏，听声推理才能滚雪球！） ===
+  // === 3. 4 大阶梯仓库 + 黄金甜点区爆率（盈利胜率40%~46%，平均亏-0.71P vs 平均赚+0.92P，无脑卖老王期望0.79x） ===
   const WAREHOUSES = [
     {
       id: 0, ico: '🏮', name: '无主驿站', unlockPts: 0, xrayCost: 50,
-      desc: '起步练手仓：盲拆约70%会亏，靠听声+电子秤排雷稳步攒到 3,000 分解锁保税仓！',
+      desc: '起步练手仓：有赚有亏过山车，靠听声+电子秤排雷攒够 3,000 分解锁保税仓！',
       boxes: [
-        { badge: '🏷️ 退货清仓', price: 120, filter: 'sepia(0.28) brightness(0.95)', odds: { MYTH:0, UR:0.005, SSR:0.040, SR:0.22, R:0.25, N:0.485 } },
-        { badge: '📦 普通无主', price: 240, filter: 'none',                           odds: { MYTH:0, UR:0.007, SSR:0.048, SR:0.23, R:0.24, N:0.475 } },
-        { badge: '🔴 易碎保价', price: 400, filter: 'contrast(1.08) saturate(1.1)',   odds: { MYTH:0, UR:0.010, SSR:0.056, SR:0.24, R:0.23, N:0.464 } }
+        { badge: '🏷️ 退货清仓', price: 120, filter: 'sepia(0.28) brightness(0.95)', odds: { MYTH:0, UR:0.012, SSR:0.070, SR:0.31, R:0.22, N:0.388 } },
+        { badge: '📦 普通无主', price: 240, filter: 'none',                           odds: { MYTH:0, UR:0.015, SSR:0.080, SR:0.32, R:0.21, N:0.375 } },
+        { badge: '🔴 易碎保价', price: 400, filter: 'contrast(1.08) saturate(1.1)',   odds: { MYTH:0, UR:0.018, SSR:0.090, SR:0.33, R:0.20, N:0.362 } }
       ]
     },
     {
       id: 1, ico: '✈️', name: '海关保税仓', unlockPts: 3000, xrayCost: 260,
       desc: '海外滞留高阶包裹！收益与翻车风险同步放大，老王报价更加刁钻！',
       boxes: [
-        { badge: '❄️ 冷链滞留', price: 700,  filter: 'hue-rotate(170deg) saturate(0.75)', odds: { MYTH:0, UR:0.006, SSR:0.045, SR:0.22, R:0.25, N:0.479 } },
-        { badge: '✈️ 保税直邮', price: 1300, filter: 'contrast(1.1) saturate(1.15)',      odds: { MYTH:0, UR:0.009, SSR:0.052, SR:0.23, R:0.24, N:0.469 } },
-        { badge: '🖤 密封黑箱', price: 2200, filter: 'brightness(0.76) contrast(1.25)',   odds: { MYTH:0, UR:0.012, SSR:0.060, SR:0.24, R:0.23, N:0.458 } }
+        { badge: '❄️ 冷链滞留', price: 700,  filter: 'hue-rotate(170deg) saturate(0.75)', odds: { MYTH:0, UR:0.014, SSR:0.075, SR:0.31, R:0.22, N:0.381 } },
+        { badge: '✈️ 保税直邮', price: 1300, filter: 'contrast(1.1) saturate(1.15)',      odds: { MYTH:0, UR:0.017, SSR:0.085, SR:0.32, R:0.21, N:0.368 } },
+        { badge: '🖤 密封黑箱', price: 2200, filter: 'brightness(0.76) contrast(1.25)',   odds: { MYTH:0, UR:0.020, SSR:0.095, SR:0.33, R:0.20, N:0.355 } }
       ]
     },
     {
       id: 2, ico: '🏛️', name: '午夜拍卖行', unlockPts: 25000, xrayCost: 1800,
       desc: '收藏家流拍孤品出没！一把大货可冲刺 20 万门票，但踩雷也会痛失上万分！',
       boxes: [
-        { badge: '📜 典当流拍', price: 5000,  filter: 'sepia(0.4) contrast(1.12)',      odds: { MYTH:0, UR:0.007, SSR:0.048, SR:0.22, R:0.25, N:0.475 } },
-        { badge: '🏛️ 佳士流拍', price: 9500,  filter: 'contrast(1.16) brightness(0.9)', odds: { MYTH:0, UR:0.010, SSR:0.055, SR:0.23, R:0.24, N:0.465 } },
-        { badge: '💎 专柜押运', price: 16000, filter: 'brightness(0.72) contrast(1.3)', odds: { MYTH:0, UR:0.014, SSR:0.062, SR:0.24, R:0.23, N:0.454 } }
+        { badge: '📜 典当流拍', price: 5000,  filter: 'sepia(0.4) contrast(1.12)',      odds: { MYTH:0, UR:0.015, SSR:0.078, SR:0.31, R:0.22, N:0.377 } },
+        { badge: '🏛️ 佳士流拍', price: 9500,  filter: 'contrast(1.16) brightness(0.9)', odds: { MYTH:0, UR:0.018, SSR:0.088, SR:0.32, R:0.21, N:0.364 } },
+        { badge: '💎 专柜押运', price: 16000, filter: 'brightness(0.72) contrast(1.3)', odds: { MYTH:0, UR:0.022, SSR:0.098, SR:0.33, R:0.20, N:0.350 } }
       ]
     },
     {
       id: 3, ico: '👑', name: '传世秘库', unlockPts: 200000, xrayCost: 14000,
-      desc: '终极殿堂！4 大 1,800万 ~ 5,000万 镇馆神话仅在此仓以极稀缺概率沉睡！',
+      desc: '终极殿堂！4 大 1,800万 ~ 5,000万 镇馆神话在此沉睡，敢不敢开一箱传奇？',
       boxes: [
-        { badge: '🗝️ 古堡遗箱', price: 40000,  filter: 'sepia(0.35) brightness(0.85)',    odds: { MYTH:0.0015, UR:0.010, SSR:0.052, SR:0.22, R:0.24, N:0.4765 } },
-        { badge: '👑 皇家封缄', price: 78000,  filter: 'contrast(1.2) saturate(1.2)',     odds: { MYTH:0.0030, UR:0.013, SSR:0.058, SR:0.23, R:0.23, N:0.4660 } },
-        { badge: '🌟 终极神匣', price: 140000, filter: 'brightness(0.68) contrast(1.38)', odds: { MYTH:0.0055, UR:0.016, SSR:0.065, SR:0.24, R:0.22, N:0.4535 } }
+        { badge: '🗝️ 古堡遗箱', price: 40000,  filter: 'sepia(0.35) brightness(0.85)',    odds: { MYTH:0.003, UR:0.016, SSR:0.080, SR:0.31, R:0.21, N:0.381 } },
+        { badge: '👑 皇家封缄', price: 78000,  filter: 'contrast(1.2) saturate(1.2)',     odds: { MYTH:0.006, UR:0.020, SSR:0.090, SR:0.32, R:0.20, N:0.364 } },
+        { badge: '🌟 终极神匣', price: 140000, filter: 'brightness(0.68) contrast(1.38)', odds: { MYTH:0.010, UR:0.024, SSR:0.100, SR:0.33, R:0.19, N:0.346 } }
       ]
     }
   ];
 
   // 与箱子价格 P 严格挂钩的“赚亏同量级”估值区间：
-  // N 血亏(0~0.14P) | R 小亏回血(0.52~0.86P) | SR 小赚(1.30~1.78P) | SSR 大赚(2.30~3.40P) | UR 爆赚(5.0~8.0P)
+  // N 血亏(0~0.14P) | R 小亏回血(0.52~0.85P) | SR 小赚(1.30~1.75P) | SSR 大赚(2.20~3.20P) | UR 爆赚(4.5~6.8P)
   const VAL_BANDS = {
     N:   [0.00, 0.14],
-    R:   [0.52, 0.86],
-    SR:  [1.30, 1.78],
-    SSR: [2.30, 3.40],
-    UR:  [5.00, 8.00]
+    R:   [0.52, 0.85],
+    SR:  [1.30, 1.75],
+    SSR: [2.20, 3.20],
+    UR:  [4.50, 6.80]
   };
 
   // === 4. 60 种藏品全图鉴（9 大视觉系 × 6 档稀有度：含 4 件千万级 MYTH 镇馆之宝！） ===
