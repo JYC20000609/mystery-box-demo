@@ -188,15 +188,7 @@
     box-shadow: 0 20px 52px rgba(0,0,0,0.75), 0 0 0 2px rgba(255,212,82,0.32);
     background: #11131d; will-change: transform; cursor: grab;
   }
-  .parcel-frame.glow-green  { box-shadow: 0 0 36px rgba(62,242,155,0.48), 0 0 0 2.5px #3ef29b; }
-  .parcel-frame.glow-white  { box-shadow: 0 0 36px rgba(37,244,238,0.45), 0 0 0 2.5px #25f4ee; }
-  .parcel-frame.glow-gold   { box-shadow: 0 0 38px rgba(255,212,82,0.58), 0 0 0 2.5px #ffd452; }
-  .parcel-frame.glow-purple { box-shadow: 0 0 38px rgba(192,132,252,0.55), 0 0 0 2.5px #c084fc; }
-  .parcel-frame.glow-red    { box-shadow: 0 0 38px rgba(254,44,85,0.55), 0 0 0 2.5px #fe2c55; }
-  .parcel-frame.glow-wood   { box-shadow: 0 0 36px rgba(217,145,76,0.52), 0 0 0 2.5px #e6a96b; }
-  .parcel-frame.glow-amber  { box-shadow: 0 0 38px rgba(255,168,38,0.55), 0 0 0 2.5px #ffa826; }
-  .parcel-frame.glow-orange { box-shadow: 0 0 38px rgba(255,107,43,0.55), 0 0 0 2.5px #ff6b2b; }
-  .parcel-frame.glow-carbon { box-shadow: 0 0 36px rgba(148,163,184,0.5), 0 0 0 2.5px #94a3b8; }
+  .parcel-frame.glow-peek { box-shadow: 0 0 38px rgba(255,212,82,0.52), 0 0 0 2.5px #ffd452; }
 
   .parcel-img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; transition: filter .2s, transform .4s ease; }
   .box-skin-badge {
@@ -475,7 +467,7 @@
     <div class="live-badge"><span class="live-dot"></span><span>凌晨3点·盲盒鉴宝</span></div>
     <div class="hud-right">
       <span class="pill pts" id="ptsTxt">💎 1,000</span>
-      <button class="pill btn-pill" id="dexOpenBtn">📖 <span id="dexCnt">0/60</span></button>
+      <button class="pill btn-pill" id="dexOpenBtn">📖 <span id="dexCnt">0/61</span></button>
       <button class="pill btn-pill" id="soundBtn" style="padding:4px 7px;">🔊</button>
     </div>
   </div>
@@ -589,14 +581,14 @@
     <div class="modal-card" style="max-height:84vh;display:flex;flex-direction:column;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <div>
-          <div style="font-size:11px;color:#25f4ee;font-weight:800;">9大实拍视觉系 · 60种奇葩藏品全图鉴</div>
-          <h2 style="margin:2px 0 0;font-size:18px;" id="dexTitle">已收集 0 / 60</h2>
+          <div style="font-size:11px;color:#25f4ee;font-weight:800;">9大实拍视觉系 · 61种奇葩藏品全图鉴</div>
+          <h2 style="margin:2px 0 0;font-size:18px;" id="dexTitle">已收集 0 / 61</h2>
         </div>
         <button id="dexCloseBtn" style="background:rgba(255,255,255,0.12);border:none;color:#fff;width:32px;height:32px;border-radius:50%;font-size:16px;cursor:pointer;">✕</button>
       </div>
       <div class="dex-prog-bar"><div class="dex-prog-fill" id="dexProgFill" style="width:0%"></div></div>
       <div class="dex-tabs" id="dexTabs">
-        <button class="dex-tab active" data-filter="all">全部(60)</button>
+        <button class="dex-tab active" data-filter="all">全部(61)</button>
         <button class="dex-tab" data-filter="myth">MYTH/UR</button>
         <button class="dex-tab" data-filter="ssr">SSR/SR</button>
         <button class="dex-tab" data-filter="got">已解锁</button>
@@ -745,49 +737,55 @@
     return res;
   }
 
-  // === 3. 4 大阶梯仓库 + 严格硬核金字塔爆率（神秘箱绝不再乱爆神物！） ===
+  // === 3. 4 大阶梯仓库 + 经蒙特卡洛校准的硬核均衡爆率（赚亏同量级，无脑卖老王稳亏，听声推理才能滚雪球！） ===
   const WAREHOUSES = [
     {
-      id: 0, ico: '🏮', name: '无主驿站', unlockPts: 0, xrayCost: 40,
-      desc: '起步练手仓：靠听声、克重和老王报价稳步攒到 3,000 分，解锁海关保税仓！',
+      id: 0, ico: '🏮', name: '无主驿站', unlockPts: 0, xrayCost: 50,
+      desc: '起步练手仓：盲拆约70%会亏，靠听声+电子秤排雷稳步攒到 3,000 分解锁保税仓！',
       boxes: [
-        { badge: '🏷️ 退货清仓', price: 110, filter: 'sepia(0.28) brightness(0.95)', odds: { MYTH:0, UR:0.002, SSR:0.025, SR:0.13, R:0.32, N:0.523 } },
-        { badge: '📦 普通无主', price: 220, filter: 'none',                           odds: { MYTH:0, UR:0.005, SSR:0.045, SR:0.18, R:0.32, N:0.450 } },
-        { badge: '🔴 易碎保价', price: 380, filter: 'contrast(1.08) saturate(1.1)',   odds: { MYTH:0, UR:0.010, SSR:0.070, SR:0.22, R:0.28, N:0.420 } }
-      ],
-      valScale: 1.0
+        { badge: '🏷️ 退货清仓', price: 120, filter: 'sepia(0.28) brightness(0.95)', odds: { MYTH:0, UR:0.005, SSR:0.040, SR:0.22, R:0.25, N:0.485 } },
+        { badge: '📦 普通无主', price: 240, filter: 'none',                           odds: { MYTH:0, UR:0.007, SSR:0.048, SR:0.23, R:0.24, N:0.475 } },
+        { badge: '🔴 易碎保价', price: 400, filter: 'contrast(1.08) saturate(1.1)',   odds: { MYTH:0, UR:0.010, SSR:0.056, SR:0.24, R:0.23, N:0.464 } }
+      ]
     },
     {
-      id: 1, ico: '✈️', name: '海关保税仓', unlockPts: 3000, xrayCost: 220,
-      desc: '高价值海外滞留包裹云集！UR/SSR 估值放大 4 倍，但高仿刺客也同样凶险！',
+      id: 1, ico: '✈️', name: '海关保税仓', unlockPts: 3000, xrayCost: 260,
+      desc: '海外滞留高阶包裹！收益与翻车风险同步放大，老王报价更加刁钻！',
       boxes: [
-        { badge: '❄️ 冷链滞留', price: 680,  filter: 'hue-rotate(170deg) saturate(0.75)', odds: { MYTH:0,     UR:0.012, SSR:0.065, SR:0.22, R:0.28, N:0.423 } },
-        { badge: '✈️ 保税直邮', price: 1200, filter: 'contrast(1.1) saturate(1.15)',      odds: { MYTH:0.001, UR:0.022, SSR:0.095, SR:0.25, R:0.25, N:0.382 } },
-        { badge: '🖤 密封黑箱', price: 1950, filter: 'brightness(0.76) contrast(1.25)',   odds: { MYTH:0.002, UR:0.032, SSR:0.120, SR:0.26, R:0.21, N:0.376 } }
-      ],
-      valScale: 4.5
+        { badge: '❄️ 冷链滞留', price: 700,  filter: 'hue-rotate(170deg) saturate(0.75)', odds: { MYTH:0, UR:0.006, SSR:0.045, SR:0.22, R:0.25, N:0.479 } },
+        { badge: '✈️ 保税直邮', price: 1300, filter: 'contrast(1.1) saturate(1.15)',      odds: { MYTH:0, UR:0.009, SSR:0.052, SR:0.23, R:0.24, N:0.469 } },
+        { badge: '🖤 密封黑箱', price: 2200, filter: 'brightness(0.76) contrast(1.25)',   odds: { MYTH:0, UR:0.012, SSR:0.060, SR:0.24, R:0.23, N:0.458 } }
+      ]
     },
     {
-      id: 2, ico: '🏛️', name: '午夜拍卖行', unlockPts: 25000, xrayCost: 1500,
-      desc: '收藏家流拍孤品与百万级重器出没！一箱翻盘直冲 20 万秘库门票！',
+      id: 2, ico: '🏛️', name: '午夜拍卖行', unlockPts: 25000, xrayCost: 1800,
+      desc: '收藏家流拍孤品出没！一把大货可冲刺 20 万门票，但踩雷也会痛失上万分！',
       boxes: [
-        { badge: '📜 典当流拍', price: 4800,  filter: 'sepia(0.4) contrast(1.12)',         odds: { MYTH:0.004, UR:0.035, SSR:0.11, SR:0.24, R:0.22, N:0.391 } },
-        { badge: '🏛️ 佳士流拍', price: 8800,  filter: 'contrast(1.16) brightness(0.9)',    odds: { MYTH:0.008, UR:0.055, SSR:0.14, SR:0.25, R:0.19, N:0.357 } },
-        { badge: '💎 专柜押运', price: 14800, filter: 'brightness(0.72) contrast(1.3)',    odds: { MYTH:0.014, UR:0.075, SSR:0.17, SR:0.24, R:0.16, N:0.341 } }
-      ],
-      valScale: 28.0
+        { badge: '📜 典当流拍', price: 5000,  filter: 'sepia(0.4) contrast(1.12)',      odds: { MYTH:0, UR:0.007, SSR:0.048, SR:0.22, R:0.25, N:0.475 } },
+        { badge: '🏛️ 佳士流拍', price: 9500,  filter: 'contrast(1.16) brightness(0.9)', odds: { MYTH:0, UR:0.010, SSR:0.055, SR:0.23, R:0.24, N:0.465 } },
+        { badge: '💎 专柜押运', price: 16000, filter: 'brightness(0.72) contrast(1.3)', odds: { MYTH:0, UR:0.014, SSR:0.062, SR:0.24, R:0.23, N:0.454 } }
+      ]
     },
     {
-      id: 3, ico: '👑', name: '传世秘库', unlockPts: 200000, xrayCost: 12000,
-      desc: '终极殿堂！4 大 1,800万 ~ 5,000万 镇馆神话藏品在此沉睡，敢不敢开一箱传奇？',
+      id: 3, ico: '👑', name: '传世秘库', unlockPts: 200000, xrayCost: 14000,
+      desc: '终极殿堂！4 大 1,800万 ~ 5,000万 镇馆神话仅在此仓以极稀缺概率沉睡！',
       boxes: [
-        { badge: '🗝️ 古堡遗箱', price: 38000,  filter: 'sepia(0.35) brightness(0.85)',     odds: { MYTH:0.025, UR:0.07, SSR:0.16, SR:0.24, R:0.18, N:0.325 } },
-        { badge: '👑 皇家封缄', price: 72000,  filter: 'contrast(1.2) saturate(1.2)',      odds: { MYTH:0.045, UR:0.10, SSR:0.19, SR:0.22, R:0.14, N:0.305 } },
-        { badge: '🌟 终极神匣', price: 125000, filter: 'brightness(0.68) contrast(1.38)',  odds: { MYTH:0.075, UR:0.13, SSR:0.21, SR:0.20, R:0.11, N:0.275 } }
-      ],
-      valScale: 180.0
+        { badge: '🗝️ 古堡遗箱', price: 40000,  filter: 'sepia(0.35) brightness(0.85)',    odds: { MYTH:0.0015, UR:0.010, SSR:0.052, SR:0.22, R:0.24, N:0.4765 } },
+        { badge: '👑 皇家封缄', price: 78000,  filter: 'contrast(1.2) saturate(1.2)',     odds: { MYTH:0.0030, UR:0.013, SSR:0.058, SR:0.23, R:0.23, N:0.4660 } },
+        { badge: '🌟 终极神匣', price: 140000, filter: 'brightness(0.68) contrast(1.38)', odds: { MYTH:0.0055, UR:0.016, SSR:0.065, SR:0.24, R:0.22, N:0.4535 } }
+      ]
     }
   ];
+
+  // 与箱子价格 P 严格挂钩的“赚亏同量级”估值区间：
+  // N 血亏(0~0.14P) | R 小亏回血(0.52~0.86P) | SR 小赚(1.30~1.78P) | SSR 大赚(2.30~3.40P) | UR 爆赚(5.0~8.0P)
+  const VAL_BANDS = {
+    N:   [0.00, 0.14],
+    R:   [0.52, 0.86],
+    SR:  [1.30, 1.78],
+    SSR: [2.30, 3.40],
+    UR:  [5.00, 8.00]
+  };
 
   // === 4. 60 种藏品全图鉴（9 大视觉系 × 6 档稀有度：含 4 件千万级 MYTH 镇馆之宝！） ===
   // 注：MYTH 项使用固定千万级固定估值(fixedVal)，其余项按仓库 valScale 倍率缩放，保证每级仓库节奏严密！
@@ -807,6 +805,7 @@
     { id:'u_louis13', peek:'amber',  mat:'liquid', kg:1.85, rarity:'UR', ico:'🥃', name:'水晶雕花路易十三干邑', baseVal:9500,  xray:'🏺 华丽花瓣切割水晶酒瓶', sound:'厚重水晶回响+醇厚水声', feel:'定制红木硬盒极其稳重' },
     { id:'u_birkin',  peek:'orange', mat:'empty',  kg:1.12, rarity:'UR', ico:'👜', name:'限量鳄鱼纹手工奢华包', baseVal:11000, xray:'👜 挺括梯形皮包与金属扣', sound:'防尘袋轻微摩挲+金属扣轻响', feel:'荔枝纹大硬盒，轻盈有支撑' },
     { id:'u_rmwatch', peek:'carbon', mat:'jade',   kg:0.38, rarity:'UR', ico:'⏱️', name:'碳纤维陀飞轮机械表',   baseVal:10500, xray:'⌚ 酒桶形镂空精密齿轮组', sound:'清脆钛合金微响', feel:'碳纤硬盒极轻极坚硬' },
+    { id:'u_woodbox', peek:'wood',   mat:'jade',   kg:1.42, rarity:'UR', ico:'🎎', name:'明代黄花梨百宝嵌官箱', baseVal:9600,  xray:'▭ 精美百宝嵌花纹厚木箱', sound:'极厚重沉脆古木玉嵌声', feel:'包浆黄铜木匣沉稳如铁' },
 
     // === SSR 稀世重宝（12件） ===
     { id:'s_submar',  peek:'green',  mat:'jade',   kg:0.42, rarity:'SSR', ico:'⌚', name:'绝版绿水鬼机械表',     baseVal:3200, xray:'⌚ 圆形表盘+精密钢带', sound:'清脆精钢表链轻碰声', feel:'厚实方形表盒' },
@@ -1059,9 +1058,14 @@
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
-  function getRealVal(it, tierObj) {
+  function getRealVal(it, boxPrice) {
     if (it.fixedVal) return it.baseVal;
-    return Math.max(1, Math.round((it.baseVal * tierObj.valScale) / 10) * 10);
+    const band = VAL_BANDS[it.rarity] || [0.0, 0.14];
+    const mult = band[0] + Math.random() * (band[1] - band[0]);
+    if (it.rarity === 'N' && it.baseVal === 0) return 0;
+    const raw = boxPrice * mult;
+    const step = boxPrice >= 5000 ? 100 : (boxPrice >= 500 ? 20 : 5);
+    return Math.max(0, Math.round(raw / step) * step);
   }
 
   function spawnBatch() {
@@ -1085,7 +1089,7 @@
     boxes = w.boxes.map((bx, i) => {
       const rar = rollRarity(bx.odds);
       const it = pickItemForBox(peeks[i], rar);
-      const realVal = getRealVal(it, w);
+      const realVal = getRealVal(it, bx.price);
       const kg = Math.max(0.06, +(it.kg + (Math.random() - 0.5) * 0.08).toFixed(2));
       return {
         badge: bx.badge,
@@ -1196,24 +1200,29 @@
     parcelImg.src = pk.img;
     parcelImg.style.transformOrigin = b.peekOrigin;
     parcelImg.style.transform = `scale(${b.peekZoom})`;
-    parcelFrame.className = 'parcel-frame ' + pk.glow;
+    parcelFrame.className = 'parcel-frame glow-peek';
     tapeCut.style.width = '0%';
     cluePill.innerHTML = `👀 <b>${pk.label}</b><br/>结合 <b>${b.kg}kg</b> 与刚才的听感，转手还是全拆？`;
 
-    // 老王精准心理博弈报价（更克制真实，不白送）：
-    const ratio = b.realVal / Math.max(1, b.price);
-    if (ratio >= 6) {
-      // 真大货：老王试探性给 2.2~3.8 倍诱惑你卖飞
-      currentOffer = Math.round((b.price * (2.2 + Math.random() * 1.6)) / 10) * 10;
-    } else if (ratio >= 1.5) {
-      // 中等盈利货：老王给 0.75~1.15 倍真实估值
-      currentOffer = Math.round((b.realVal * (0.75 + Math.random() * 0.4)) / 10) * 10;
+    // 老王精明博弈报价（无脑卖老王稳亏 ~0.70x，不再当免费提款机！）：
+    const rar = b.item.rarity;
+    const r = Math.random();
+    const step = b.price >= 5000 ? 100 : (b.price >= 500 ? 20 : 5);
+    let offerMult;
+    if (rar === 'MYTH' || rar === 'UR' || rar === 'SSR') {
+      // 真大货：35% 老王装傻压低价钓鱼(0.60~0.92x)，65% 给出诱惑高价(1.22~1.85x)
+      offerMult = r < 0.35 ? (0.60 + Math.random() * 0.32) : (1.22 + Math.random() * 0.63);
+    } else if (rar === 'SR') {
+      // 精品：35% 压价试探(0.68~0.95x)，65% 合理小赚价(1.05~1.42x)
+      offerMult = r < 0.35 ? (0.68 + Math.random() * 0.27) : (1.05 + Math.random() * 0.37);
+    } else if (rar === 'R') {
+      // R 小亏货：82% 给残值止损价(0.42~0.76x)，18% 小幅看走眼(0.96~1.18x)
+      offerMult = r < 0.18 ? (0.96 + Math.random() * 0.22) : (0.42 + Math.random() * 0.34);
     } else {
-      // 保本或刺客：有时老王被亮丽一角骗到给 1.25~1.95 倍(逃顶良机)，有时他也精明只给 0.65~1.05 倍
-      const fooled = Math.random() < 0.62;
-      currentOffer = Math.round((b.price * (fooled ? (1.25 + Math.random() * 0.7) : (0.65 + Math.random() * 0.4))) / 10) * 10;
+      // N 废品刺客：88% 精明老王一眼看穿只给低价止损(0.18~0.54x)，仅 12% 真看走眼让你神级逃顶(1.02~1.28x)
+      offerMult = r < 0.12 ? (1.02 + Math.random() * 0.26) : (0.18 + Math.random() * 0.36);
     }
-    currentOffer = Math.max(20, currentOffer);
+    currentOffer = Math.max(10, Math.round((b.price * offerMult) / step) * step);
     updateOfferText('init');
 
     liveChat.innerHTML = '';
@@ -1236,10 +1245,19 @@
       dealerTimerEl.textContent = gambleCountdown.toFixed(1) + 's';
       if (!autoRaised && !bluffed && gambleCountdown <= 4.5) {
         autoRaised = true;
-        currentOffer = Math.round((currentOffer * 1.18) / 10) * 10;
-        foley.ding(); stageShake();
-        updateOfferText('auto');
-        pushChat('老王急了', `咬牙加到 💎${fmtPts(currentOffer)}！最后4秒快决定！`, true);
+        const step = activeBox.price >= 5000 ? 100 : (activeBox.price >= 500 ? 20 : 5);
+        // 不再必送加价：45% 老王不耐烦反降 15%，55% 才小幅加价 12%
+        if (Math.random() < 0.45) {
+          currentOffer = Math.max(10, Math.round((currentOffer * 0.85) / step) * step);
+          foley.fail(); stageShake();
+          updateOfferText('autoDrop');
+          pushChat('老王不耐烦', `磨磨唧唧的我降到 💎${fmtPts(currentOffer)} 了！`, true);
+        } else {
+          currentOffer = Math.round((currentOffer * 1.12) / step) * step;
+          foley.ding(); stageShake();
+          updateOfferText('auto');
+          pushChat('老王催促', `最后小加一点到 💎${fmtPts(currentOffer)}，卖不卖！`, true);
+        }
       }
       if (gambleCountdown <= 0) {
         clearGambleTimers();
@@ -1254,7 +1272,9 @@
     if (mode === 'init') {
       dealerQuote.innerHTML = `“露出的成色看着挺正！我出 <span class="dealer-offer-num">💎${f}</span> 现场收购，见好就收？”`;
     } else if (mode === 'auto') {
-      dealerQuote.innerHTML = `“行行行！最高加到 <span class="dealer-offer-num">💎${f}</span><span class="raise-chip">急眼加价</span>，不卖我撤了！”`;
+      dealerQuote.innerHTML = `“行吧最后加一点到 <span class="dealer-offer-num">💎${f}</span><span class="raise-chip">小加12%</span>，不卖我撤了！”`;
+    } else if (mode === 'autoDrop') {
+      dealerQuote.innerHTML = `“犹豫这么久肯定心里虚！我改口只出 <span class="dealer-offer-num">💎${f}</span><span class="raise-chip down">降价15%</span>！”`;
     } else if (mode === 'bluffWin') {
       dealerQuote.innerHTML = `“你小子真识货…算你狠！<span class="dealer-offer-num">💎${f}</span><span class="raise-chip">抬价+30%!</span> 成交不？”`;
     } else if (mode === 'bluffFail') {
@@ -1268,18 +1288,20 @@
     bluffed = true;
     bluffBtn.disabled = true;
     gambleCountdown = Math.max(gambleCountdown, 5.0);
-    const isGood = activeBox.realVal >= activeBox.price * 2;
-    const ok = Math.random() < (isGood ? 0.72 : 0.48);
+    const step = activeBox.price >= 5000 ? 100 : (activeBox.price >= 500 ? 20 : 5);
+    const isGood = activeBox.realVal >= activeBox.price * 1.5;
+    // 抬价风险更真实：真好货 62% 成功，垃圾货仅 32% 成功，失败反砍 25%
+    const ok = Math.random() < (isGood ? 0.62 : 0.32);
     if (ok) {
-      currentOffer = Math.round((currentOffer * 1.30) / 10) * 10;
+      currentOffer = Math.round((currentOffer * 1.25) / step) * step;
       foley.ding(); stageShake();
       updateOfferText('bluffWin');
-      pushChat('弹幕', `哈哈哈把老王唬住了，怒加到 💎${fmtPts(currentOffer)}！`, true);
+      pushChat('弹幕', `哈哈哈把老王唬住了，抬价到 💎${fmtPts(currentOffer)}！`, true);
     } else {
-      currentOffer = Math.max(20, Math.round((currentOffer * 0.78) / 10) * 10);
+      currentOffer = Math.max(10, Math.round((currentOffer * 0.75) / step) * step);
       foley.fail(); stageShake();
       updateOfferText('bluffFail');
-      pushChat('老王冷笑', '想漫天要价？我反手降价，有本事你自己拆！', true);
+      pushChat('老王冷笑', '想漫天要价？我反手砍价 25%，有本事你自己拆！', true);
     }
   };
 
