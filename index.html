@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v5.4-detector -->
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
@@ -126,6 +127,19 @@
     font-size: 8.5px; font-weight: 900; padding: 1px 4px; border-radius: 4px;
     background: rgba(0,0,0,0.78); color: var(--gold); border: 1px solid rgba(255,212,82,0.35);
   }
+  .scan-badge {
+    position: absolute; top: 3px; right: 3px; z-index: 2;
+    font-size: 8.5px; font-weight: 900; padding: 1px 4px; border-radius: 5px;
+    background: rgba(0,0,0,0.78); color: #93a3bd; border: 1px solid rgba(255,255,255,0.18);
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .scan-badge.sig-low  { color: var(--green); border-color: rgba(62,242,155,0.55); }
+  .scan-badge.sig-mid  { color: var(--gold); border-color: rgba(255,212,82,0.55); }
+  .scan-badge.sig-high { color: #ff9a4d; border-color: rgba(255,140,46,0.65); }
+  .scan-badge.sig-max  {
+    color: #ff5c77; border-color: rgba(254,44,85,0.8);
+    box-shadow: 0 0 8px rgba(254,44,85,0.5); animation: pulse .8s infinite;
+  }
   .belt-thumb {
     width: 40px; height: 40px; border-radius: 8px; object-fit: cover;
     margin: 0 auto 2px; display: block; border: 1px solid rgba(255,255,255,0.16);
@@ -197,10 +211,30 @@
     color: var(--gold); font-size: 10px; font-weight: 900; padding: 2.5px 7px; border-radius: 7px;
     pointer-events: none;
   }
-  .dent-overlay {
-    position: absolute; inset: 0; pointer-events: none; opacity: 0;
-    background: radial-gradient(circle at 50% 32%, rgba(0,0,0,0.62) 0%, transparent 56%);
-    transition: opacity .15s;
+  .parcel-frame.sig-danger {
+    box-shadow: 0 0 34px rgba(254,44,85,0.68), 0 0 0 2.5px #fe2c55 !important;
+    animation: sigDangerPulse .42s ease 2;
+  }
+  @keyframes sigDangerPulse {
+    0%,100% { filter: brightness(1); }
+    50% { filter: brightness(1.22) saturate(1.2); }
+  }
+  .scan-beam {
+    position: absolute; left: -8%; right: -8%; top: 0; height: 3px; z-index: 9;
+    pointer-events: none; opacity: 0;
+    background: linear-gradient(90deg, transparent, #25f4ee, #eaffff, #25f4ee, transparent);
+    box-shadow: 0 0 16px #25f4ee, 0 0 42px rgba(37,244,238,0.65);
+  }
+  .scan-beam.active { animation: beamSweep .5s cubic-bezier(.3,.72,.4,1) forwards; }
+  .scan-beam.max {
+    height: 4px;
+    background: linear-gradient(90deg, transparent, #fe2c55, #fff, #fe2c55, transparent);
+    box-shadow: 0 0 18px #fe2c55, 0 0 48px rgba(254,44,85,0.85);
+  }
+  @keyframes beamSweep {
+    0% { top: 4%; opacity: 0; }
+    8% { opacity: 1; }
+    100% { top: 94%; opacity: 0; }
   }
   .xray-overlay {
     position: absolute; inset: 0; z-index: 8;
@@ -246,13 +280,78 @@
   .phase-panel { display: none; }
   .phase-panel.active { display: block; }
 
-  .quick-row { display: flex; gap: 7px; margin-bottom: 7px; }
-  .q-btn {
-    flex: 1; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22);
-    color: #fff; border-radius: 11px; padding: 9px 6px; font-size: 12px; font-weight: 800;
-    cursor: pointer; touch-action: none;
+  /* v5.4 手持金属/密度探宝仪面板 */
+  .detector-panel {
+    position: relative;
+    background: linear-gradient(160deg, rgba(22,27,42,0.96), rgba(8,10,17,0.98));
+    border: 1px solid rgba(37,244,238,0.4);
+    border-radius: 14px; padding: 8px 10px 9px; margin-bottom: 8px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 6px 18px rgba(0,0,0,0.45);
+    overflow: hidden;
   }
-  .q-btn:active { background: rgba(255,212,82,0.24); border-color: var(--gold); transform: scale(0.97); }
+  .detector-panel::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 4px);
+  }
+  .detector-panel.alarm {
+    border-color: #fe2c55;
+    box-shadow: 0 0 26px rgba(254,44,85,0.55), inset 0 0 22px rgba(254,44,85,0.18);
+    animation: detAlarm .4s ease 2;
+  }
+  @keyframes detAlarm {
+    0%,100% { background: linear-gradient(160deg, rgba(22,27,42,0.96), rgba(8,10,17,0.98)); }
+    50% { background: linear-gradient(160deg, rgba(74,18,32,0.98), rgba(26,8,14,0.98)); }
+  }
+  .det-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; position: relative; }
+  .det-brand { font-size: 11px; font-weight: 900; color: #9cd4ff; letter-spacing: .4px; }
+  .det-brand small { font-size: 8.5px; font-weight: 700; color: rgba(255,255,255,0.4); margin-left: 4px; letter-spacing: 0; }
+  .det-readout {
+    font-size: 27px; line-height: .9; font-weight: 900; font-variant-numeric: tabular-nums;
+    color: #77839b; min-width: 62px; text-align: right; letter-spacing: 1.5px;
+    font-family: "SF Mono", "Menlo", monospace;
+  }
+  .det-readout.sig-low  { color: var(--green); text-shadow: 0 0 12px rgba(62,242,155,0.55); }
+  .det-readout.sig-mid  { color: var(--gold); text-shadow: 0 0 12px rgba(255,212,82,0.5); }
+  .det-readout.sig-high { color: #ff9a4d; text-shadow: 0 0 14px rgba(255,140,46,0.6); }
+  .det-readout.sig-max  { color: #ff5470; text-shadow: 0 0 18px rgba(254,44,85,0.9); animation: pulse .7s infinite; }
+  .det-bar {
+    position: relative; height: 19px; border-radius: 7px; overflow: hidden;
+    display: flex; background: #090c14; border: 1px solid rgba(255,255,255,0.13);
+    margin-bottom: 6px; position: relative;
+  }
+  .det-zone {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 8px; font-weight: 900; color: rgba(0,0,0,0.58); letter-spacing: 1px;
+  }
+  .det-zone.z-low  { flex: 33; background: linear-gradient(180deg, #35e997, #17b46c); }
+  .det-zone.z-mid  { flex: 30; background: linear-gradient(180deg, #ffe066, #efc22b); }
+  .det-zone.z-high { flex: 23; background: linear-gradient(180deg, #ffa64d, #ff7b29); }
+  .det-zone.z-max  { flex: 14; background: linear-gradient(180deg, #ff5c77, #d61a42); color: rgba(255,255,255,0.92); }
+  .det-needle {
+    position: absolute; top: -2px; bottom: -2px; left: 0%; width: 3px; margin-left: -1.5px;
+    background: #fff; border-radius: 2px; pointer-events: none; will-change: left;
+    box-shadow: 0 0 9px #fff, 0 0 18px var(--cyan);
+  }
+  .det-needle::before {
+    content: ""; position: absolute; top: -1px; left: 50%; transform: translateX(-50%);
+    border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid #fff;
+  }
+  .det-status {
+    font-size: 10px; font-weight: 700; color: #a9b6ce; margin-bottom: 7px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 13px; position: relative;
+  }
+  .det-status.sig-low  { color: #8cf0bd; }
+  .det-status.sig-mid  { color: #ffe28f; }
+  .det-status.sig-high { color: #ffb27a; }
+  .det-status.sig-max  { color: #ff8fa3; font-weight: 900; }
+  .det-btn {
+    width: 100%; border: none; border-radius: 11px; padding: 11px 10px;
+    font-size: 13.5px; font-weight: 900; color: #04141c; cursor: pointer; position: relative;
+    background: linear-gradient(135deg, #25f4ee, #3ef29b);
+    box-shadow: 0 6px 18px rgba(37,244,238,0.28);
+  }
+  .det-btn:active { transform: scale(.98); }
+  .det-btn:disabled { opacity: .42; cursor: not-allowed; box-shadow: none; filter: grayscale(.4); }
 
   .rip-bar {
     position: relative; width: 100%; height: 48px; border-radius: 14px;
@@ -495,7 +594,7 @@
   <!-- 核心舞台 -->
   <div class="hero-stage">
     <div class="clue-banner">
-      <div class="clue-pill" id="cluePill">👆 左右划箱子<b>听材质声</b>，按住<b>捏软硬</b>，看电子秤推理再划胶带！</div>
+      <div class="clue-pill" id="cluePill">👆 点<b>探宝仪</b>或左右划箱扫信号：🔴 可能是铁刺客，🟢 可能藏着静音宝！</div>
       <button class="xray-btn" id="xrayBtn">🔦 X光</button>
     </div>
 
@@ -504,7 +603,7 @@
       <div class="parcel-frame" id="parcelFrame">
         <div class="box-skin-badge" id="boxSkinBadge">📦 无主包裹</div>
         <img class="parcel-img" id="parcelImg" src="assets/box-sealed.jpg" alt="神秘快递箱" />
-        <div class="dent-overlay" id="dentOverlay"></div>
+        <div class="scan-beam" id="scanBeam"></div>
         <div class="tape-overlay"><div class="tape-cut" id="tapeCut"></div></div>
         <div class="xray-overlay" id="xrayOverlay">
           <div class="xray-scanline"></div>
@@ -521,9 +620,20 @@
   <!-- 底部操作台 -->
   <div class="bottom-deck">
     <div class="phase-panel active" id="phaseInspect">
-      <div class="quick-row">
-        <button class="q-btn" id="shakeBtn">👂 摇一摇听材质</button>
-        <button class="q-btn" id="squeezeBtn">🤏 按住捏软硬</button>
+      <div class="detector-panel" id="detectorPanel">
+        <div class="det-head">
+          <span class="det-brand">📡 手持探宝仪<small>金属/密度</small></span>
+          <span class="det-readout" id="detReadout">--</span>
+        </div>
+        <div class="det-bar" id="detBar">
+          <div class="det-zone z-low">弱</div>
+          <div class="det-zone z-mid">中</div>
+          <div class="det-zone z-high">高</div>
+          <div class="det-zone z-max">爆</div>
+          <div class="det-needle" id="detNeedle"></div>
+        </div>
+        <div class="det-status" id="detStatus">静音探扫 · 左右划箱子也能启动</div>
+        <button class="det-btn" id="scanBtn">📡 启动探宝仪 (免费 2/2)</button>
       </div>
       <div class="rip-bar" id="ripBar">
         <div class="rip-prog" id="ripProg"></div>
@@ -641,6 +751,9 @@
 
 <script>
 (() => {
+  const APP_VERSION = 'v5.4-detector';
+  document.documentElement.dataset.appVersion = APP_VERSION;
+
   // === 1. Web Audio 物理拟音引擎 ===
   let soundOn = true, audioCtx = null, noiseBuf = null;
   function getCtx() {
@@ -681,38 +794,22 @@
     o.connect(g); g.connect(c.destination); o.start(now); o.stop(now + dur + 0.02);
   }
   const foley = {
-    shake(mat) {
-      if (mat === 'liquid') {
-        noiseBurst('bandpass', 400, 1320, 3.2, 0.16, 0.26, 0);
-        tone('sine', 250, 490, 0.09, 0.12, 0.04);
-        noiseBurst('bandpass', 1150, 480, 2.8, 0.17, 0.22, 0.14);
-        tone('sine', 340, 200, 0.08, 0.10, 0.18);
-      } else if (mat === 'jade') {
-        tone('sine', 2520, 2480, 0.19, 0.13, 0);
-        tone('sine', 3780, 3720, 0.14, 0.08, 0.02);
-        tone('sine', 2680, 2620, 0.16, 0.11, 0.11);
-      } else if (mat === 'tech') {
-        tone('triangle', 128, 60, 0.11, 0.24, 0);
-        noiseBurst('bandpass', 1650, 920, 2.4, 0.045, 0.13, 0.04);
-        tone('triangle', 120, 56, 0.11, 0.19, 0.14);
-      } else if (mat === 'brick') {
-        tone('sine', 82, 40, 0.16, 0.32, 0);
-        noiseBurst('lowpass', 560, 220, 1.0, 0.15, 0.25, 0.02);
+    detScan(tier) {
+      // 雷达扫频底噪
+      noiseBurst('bandpass', 260, 1900, 4.2, 0.42, 0.10, 0);
+      tone('sine', 170, 540, 0.42, 0.045, 0);
+      if (tier === 'low') {
+        tone('sine', 430, 400, 0.075, 0.07, 0.10);
+        tone('sine', 430, 400, 0.075, 0.055, 0.31);
+      } else if (tier === 'mid') {
+        [0.06, 0.20, 0.34].forEach((t, i) => tone('sine', 620 + i * 45, 570, 0.06, 0.075, t));
+      } else if (tier === 'high') {
+        [0.05, 0.145, 0.24, 0.335, 0.43].forEach((t, i) => tone('square', 880 + i * 55, 780, 0.05, 0.055, t));
       } else {
-        noiseBurst('highpass', 2200, 3800, 0.9, 0.11, 0.15, 0);
-        noiseBurst('highpass', 2900, 1800, 0.9, 0.12, 0.13, 0.10);
-      }
-    },
-    squeeze(mat) {
-      if (mat === 'empty') {
-        noiseBurst('bandpass', 920, 300, 1.4, 0.25, 0.28, 0);
-        noiseBurst('highpass', 2600, 1100, 1.0, 0.18, 0.16, 0.05);
-      } else if (mat === 'liquid') {
-        tone('sine', 180, 300, 0.12, 0.13, 0);
-        noiseBurst('bandpass', 700, 1150, 3.0, 0.14, 0.17, 0.05);
-      } else {
-        tone('triangle', 175, 88, 0.075, 0.2, 0);
-        noiseBurst('bandpass', 1250, 620, 2.0, 0.05, 0.12, 0);
+        // 爆表：急促高音盖革警报 + 低频轰鸣
+        [0.04, 0.10, 0.16, 0.22, 0.28, 0.34, 0.40, 0.46].forEach((t, i) => tone('square', 1250 + i * 115, 1080 + i * 120, 0.045, 0.08, t));
+        tone('sawtooth', 132, 68, 0.32, 0.10, 0.33);
+        noiseBurst('highpass', 1800, 3300, 1.4, 0.17, 0.09, 0.36);
       }
     },
     tapeRip(pct) { noiseBurst('bandpass', 2500 + pct * 2600, 4200 + pct * 1600, 1.5, 0.075, 0.2, 0); },
@@ -725,13 +822,13 @@
 
   // === 2. 9 大不重样实拍“半露一角”视觉系 ===
   const PEEKS = {
-    green:  { img:'assets/peek-green.jpg',  glow:'glow-green',  dot:'🟢', label:'气泡膜里露出一抹【温润翠绿弧面】！', chats:[['翡翠老炮','卧槽这水头！高冰阳绿千万别卖！'],['吃瓜王','醒醒，昨天同款绿反光开出一箱丝瓜汤！'],['老王托','绿得发贼，八成风油精，转让止损吧！'],['行家','听刚才有没有清脆玉声？没有赶紧跑！']] },
+    green:  { img:'assets/peek-green.jpg',  glow:'glow-green',  dot:'🟢', label:'气泡膜里露出一抹【温润翠绿弧面】！', chats:[['翡翠老炮','卧槽这水头！高冰阳绿千万别卖！'],['吃瓜王','醒醒，昨天同款绿反光开出一箱丝瓜汤！'],['老王托','绿得发贼，八成风油精，转让止损吧！'],['行家','刚才探宝仪读数多少？绿区低信号可别是静音宝！']] },
     white:  { img:'assets/peek-white.jpg',  glow:'glow-white',  dot:'⚪', label:'黑海绵护角露出【纯白拉丝银边盒】！', chats:[['数码佬','这倒角银边绝对是旗舰数码或徕卡！'],['反诈员','看电子秤！超 2.5kg 小心精装红砖！'],['熬夜党','黑海绵护角成本不低，值得赌一把！'],['淡人','老王给翻倍价就落袋，活得不烧心！']] },
     gold:   { img:'assets/peek-gold.jpg',   glow:'glow-gold',   dot:'🟡', label:'黑丝绒垫里透出【耀眼贵金属金边】！', chats:[['黄金迷','黑丝绒配纯金切边！这箱起飞了！'],['义乌厂长','我们厂 15 块镀金打火机也配黑丝绒哈哈哈'],['开箱王','富贵险中求！先抬价试试老王虚实！'],['老铁','看克重！真金又小又沉！']] },
     purple: { img:'assets/peek-purple.jpg', glow:'glow-purple', dot:'🟣', label:'黑气泡膜里闪出【变色龙暗紫珠光】！', chats:[['潮玩大佬','幻彩暗紫涂装！绝对绝版雕像或电竞神机！'],['路人甲','越看越像 9.9 包邮紫光验钞灯…'],['鉴宝哥','轻盒子可能是潮玩，重盒子小心紫砂砖！'],['弹幕王','这配色夯爆了，我支持直接拆！']] },
     red:    { img:'assets/peek-red.jpg',    glow:'glow-red',    dot:'🔴', label:'暗纸裹着一角【油亮中国红漆面盒】！', chats:[['古玩迷','大红漆面礼盒！不是年份红瓷就是传世漆匣！'],['吃货','别做梦了，看着像一箱加辣魔芋爽！'],['鞋狗','如果轻飘飘的，搞不好是元年芝加哥红鞋！'],['网友','这么喜庆，冲一把大结果！']] },
     wood:   { img:'assets/peek-wood.jpg',   glow:'glow-wood',   dot:'🟤', label:'棉布里露出一角【黄铜镶边雕花红木】！', chats:[['博物馆粉','雕花紫檀配包浆黄铜！里面搞不好是传世重器！'],['老木匠','小心景区 30 块钱的仿古首饰盒刺客！'],['鉴宝师','真红木密度极高，看刚才电子秤重不重！'],['吃瓜群众','老王眼睛都直了，快抬他一手价！']] },
-    amber:  { img:'assets/peek-amber.jpg',  glow:'glow-amber',  dot:'🟠', label:'碎纸中透出【晶莹切割琥珀水晶瓶】！', chats:[['品酒师','这切面折光绝对是路易十三或顶级水晶香水！'],['生活家','哈哈哈哈别是两瓶精装特级老抽酱油！'],['行家','刚才摇的时候是清脆玻璃声还是浓稠咕咚声？'],['网友','碎纸防震很讲究，感觉不简单！']] },
+    amber:  { img:'assets/peek-amber.jpg',  glow:'glow-amber',  dot:'🟠', label:'碎纸中透出【晶莹切割琥珀水晶瓶】！', chats:[['品酒师','这切面折光绝对是路易十三或顶级水晶香水！'],['生活家','哈哈哈哈别是两瓶精装特级老抽酱油！'],['行家','刚才探宝仪读数飘不飘？液体屏蔽最爱骗读数！'],['网友','碎纸防震很讲究，感觉不简单！']] },
     orange: { img:'assets/peek-orange.jpg', glow:'glow-orange', dot:'🟧', label:'暗纸下露出一角【奢牌荔枝纹橙色礼盒】！', chats:[['时尚博主','荔枝纹爱马橙配深棕丝带！！绝对是天价包或联名！'],['代购','高仿橙盒 8 块钱一个，里面装袜子都有可能！'],['老王托','别拆了，万一是空盒直接血亏，卖老王稳赚！'],['吃瓜党','拼了！谁能拒绝拆一个橙色丝带盒啊！']] },
     carbon: { img:'assets/peek-carbon.jpg', glow:'glow-carbon', dot:'⚫', label:'高密度海绵露出【编织碳纤维钛合金角】！', chats:[['超跑迷','真干碳纹理+CNC钛合金！超跑配件或顶级理查德表！'],['汽配哥','小心拼夕夕 19.9 碳纤维贴纸方向盘套！'],['极客','真碳纤维极轻极硬，死沉的绝对是假货！'],['弹幕','科技感拉满，这箱必须拆开看看！']] }
   };
@@ -886,6 +983,78 @@
     N:    'N · 抽象刺客'
   };
 
+  // === 3.5 v5.4 手持探宝仪：信号校准（铁刺客 / 静音宝 反作弊） ===
+  const SCAN_TIERS = {
+    low:  { ico:'🟢', label:'弱信号', zone:'绿区 · 非金属/轻质物',          cls:'sig-low',  min:0,  max:32 },
+    mid:  { ico:'🟡', label:'中波动', zone:'黄区 · 复合材质/礼盒',          cls:'sig-mid',  min:33, max:62 },
+    high: { ico:'🟠', label:'高能区', zone:'橙区 · 疑似金属/精密件',          cls:'sig-high', min:63, max:85 },
+    max:  { ico:'🔴', label:'爆表!',  zone:'红区 · ⚡强金属爆表！真大货 or 铁刺客？', cls:'sig-max',  min:86, max:99 }
+  };
+  // 经 30,000 次/仓 Python 蒙特卡洛校准的探宝仪物理参数
+  const SCAN_STEALTH_W = { tech: 0.42, jade: 1.0, liquid: 1.25, empty: 1.40, brick: 0.85 };
+  const SCAN_CFG = {
+    baseStealth: 0.220, stealthLowFrac: 0.52,
+    hlMax: 0.490, urMax: 0.545,
+    rHigh: 0.180, rMax: 0.050, lowFracR: 0.55,
+    nHigh: 0.190, nMax: 0.120, lowFracN: 0.70
+  };
+  const HIGH_VALUE_RARITIES = new Set(['SR', 'SSR', 'UR', 'MYTH']);
+
+  function computeScanProfile(item, rarity, isMiracleLeak) {
+    const isHighValue = HIGH_VALUE_RARITIES.has(rarity) || isMiracleLeak;
+    let tier, type = 'normal';
+    if (isHighValue) {
+      const w = SCAN_STEALTH_W[item.mat] || 1;
+      const pStealth = Math.min(0.9, SCAN_CFG.baseStealth * w);
+      if (Math.random() < pStealth) {
+        tier = Math.random() < SCAN_CFG.stealthLowFrac ? 'low' : 'mid';
+        type = 'stealth_gem';
+      } else {
+        const isTop = rarity === 'UR' || rarity === 'MYTH' || isMiracleLeak;
+        tier = Math.random() < (isTop ? SCAN_CFG.urMax : SCAN_CFG.hlMax) ? 'max' : 'high';
+      }
+    } else if (rarity === 'R') {
+      const r = Math.random();
+      if (r < SCAN_CFG.rHigh) { tier = 'high'; type = 'iron_decoy'; }
+      else if (r < SCAN_CFG.rHigh + SCAN_CFG.rMax) { tier = 'max'; type = 'iron_decoy'; }
+      else tier = Math.random() < SCAN_CFG.lowFracR ? 'low' : 'mid';
+    } else {
+      const r = Math.random();
+      if (r < SCAN_CFG.nHigh) { tier = 'high'; type = 'iron_decoy'; }
+      else if (r < SCAN_CFG.nHigh + SCAN_CFG.nMax) { tier = 'max'; type = 'iron_decoy'; }
+      else tier = Math.random() < SCAN_CFG.lowFracN ? 'low' : 'mid';
+    }
+    const band = SCAN_TIERS[tier];
+    const scanScore = band.min + Math.floor(Math.random() * (band.max - band.min + 1));
+    return { scanScore, scanTier: tier, scanType: type, scanNote: buildScanNote(tier, type, item) };
+  }
+
+  function buildScanNote(tier, type, item) {
+    if (type === 'stealth_gem') {
+      if (item.mat === 'empty') return '纸盒/织物屏蔽层压住信号：读低可能是静音宝在装死…';
+      if (item.mat === 'liquid') return '液体+屏蔽层让信号发飘：读数被压低，小心静音宝反杀！';
+      return '非金属材质屏蔽了探测波：读数偏低，静音宝出没？';
+    }
+    if (type === 'iron_decoy') {
+      return tier === 'max'
+        ? '⚡ 满格强金属反应！但可能是镀金铁皮/砖头/空心壳铁刺客在演戏…'
+        : '金属反应偏高，也可能是铁皮包装/镀金壳铁刺客在演戏…';
+    }
+    if (tier === 'low') return '非金属/轻质物为主，也可能是被屏蔽的静音宝…';
+    if (tier === 'mid') return '复合材质/礼盒常见，信号不上不下';
+    if (tier === 'high') return '疑似金属/精密件，值得盯紧';
+    return '强金属爆表！真大货 or 铁刺客？';
+  }
+
+  function getScanForensicsTag(b, it, realVal) {
+    if (!b.scanned) return '';
+    const isHighValue = HIGH_VALUE_RARITIES.has(it.rarity);
+    const isLoss = realVal <= b.price;
+    if ((b.scanTier === 'high' || b.scanTier === 'max') && (it.rarity === 'N' || it.rarity === 'R') && isLoss) return '⚡ 铁刺客伪装！';
+    if ((b.scanTier === 'low' || b.scanType === 'stealth_gem') && isHighValue && !isLoss) return '🤫 静音宝反杀！';
+    return '';
+  }
+
   function fmtPts(n) {
     const abs = Math.abs(n);
     if (abs >= 100000000) return (n / 100000000).toFixed(2) + '亿';
@@ -952,9 +1121,14 @@
   const parcelImg = document.getElementById('parcelImg');
   const boxSkinBadge = document.getElementById('boxSkinBadge');
   const scaleBadge = document.getElementById('scaleBadge');
-  const dentOverlay = document.getElementById('dentOverlay');
   const tapeCut = document.getElementById('tapeCut');
   const waveRing = document.getElementById('waveRing');
+  const scanBeam = document.getElementById('scanBeam');
+  const detPanel = document.getElementById('detectorPanel');
+  const detReadout = document.getElementById('detReadout');
+  const detNeedle = document.getElementById('detNeedle');
+  const detStatus = document.getElementById('detStatus');
+  const scanBtn = document.getElementById('scanBtn');
   const liveChat = document.getElementById('liveChat');
   const phaseInspect = document.getElementById('phaseInspect');
   const phaseGamble = document.getElementById('phaseGamble');
@@ -977,8 +1151,9 @@
   let gambleCountdown = 10.0, gambleIv = null, heartbeatIv = null, chatIv = null;
   let pendingUnlockTier = -1, dexFilter = 'all';
 
-  let offX = 0, velX = 0, squeezing = false, sqAmt = 0;
-  let draggingBox = false, lastDragX = 0, shakeDist = 0, lastShakeT = 0;
+  let offX = 0, velX = 0;
+  let draggingBox = false, lastDragX = 0, swipeDist = 0, lastScanT = 0;
+  let scanning = false, scansLeft = 2, scanToken = 0;
   let ripping = false, ripPct = 0, lastRipSfx = 0, lastTs = performance.now();
 
   function toast(m) {
@@ -1097,6 +1272,13 @@
     tapeCut.style.width = '0%';
     boxSkinBadge.style.display = 'block';
 
+    // v5.4 每批重置：2 次免费探扫，清空扫描动画
+    scanToken++;
+    scanning = false;
+    scansLeft = 2;
+    detPanel.classList.remove('alarm');
+    scanBeam.className = 'scan-beam';
+
     // 从 9 张半露洗牌队列抽 3 张互不重复的视觉系
     const peeks = drawUniquePeeks(3);
     boxes = w.boxes.map((bx, i) => {
@@ -1105,6 +1287,7 @@
       const it = pickItemForBox(peeks[i], rar);
       const realVal = getRealVal(it, w.anchor, isMiracleLeak);
       const kg = Math.max(0.06, +(it.kg + (Math.random() - 0.5) * 0.08).toFixed(2));
+      const scan = computeScanProfile(it, rar, isMiracleLeak);
       return {
         badge: bx.badge,
         filter: bx.filter,
@@ -1114,6 +1297,11 @@
         realVal,
         isMiracleLeak,
         xrayed: false,
+        scanned: false,
+        scanScore: scan.scanScore,
+        scanTier: scan.scanTier,
+        scanType: scan.scanType,
+        scanNote: scan.scanNote,
         peekZoom: (1.0 + Math.random() * 0.14).toFixed(2),
         peekOrigin: ['45% 45%', '55% 48%', '50% 55%'][i]
       };
@@ -1133,13 +1321,15 @@
     boxes.forEach((b, i) => {
       const div = document.createElement('div');
       div.className = 'belt-card' + (i === selIdx ? ' sel' : '');
+      const sMeta = b.scanned ? SCAN_TIERS[b.scanTier] : null;
       div.innerHTML = `
         <span class="box-tag">${b.badge.split(' ')[0]}</span>
+        <span class="scan-badge ${sMeta ? sMeta.cls : 'unscanned'}">${sMeta ? `${sMeta.ico} ${b.scanScore}` : '📡 未探'}</span>
         <img class="belt-thumb" src="assets/box-sealed.jpg" style="filter:${b.filter}" alt="" />
         <div class="belt-name">${b.badge.slice(2)}${b.xrayed ? ' 🔦' : ''}</div>
         <div class="belt-meta"><span class="belt-price">💎${fmtPts(b.price)}</span><span class="belt-kg">${b.kg}kg</span></div>
       `;
-      div.onclick = () => selectBox(i);
+      div.onclick = () => { if (!scanning) selectBox(i); };
       belt.appendChild(div);
     });
   }
@@ -1157,7 +1347,17 @@
     xrayBtn.disabled = b.xrayed || pts < w.xrayCost;
     xrayOverlay.classList.toggle('show', b.xrayed);
     if (b.xrayed) xrayTxt.textContent = b.item.xray;
-    cluePill.innerHTML = `📦 <b>${b.badge}</b>（${b.kg}kg）：左右划箱子<b>听材质声</b>，按住<b>捏软硬</b>！`;
+    detPanel.classList.remove('alarm');
+    parcelFrame.classList.remove('sig-danger');
+    if (b.scanned) {
+      const meta = SCAN_TIERS[b.scanTier];
+      cluePill.innerHTML = `📡 <b>${meta.ico} ${meta.label}</b>：${b.scanNote}`;
+    } else {
+      cluePill.innerHTML = scansLeft > 0
+        ? `📦 <b>${b.badge}</b>（${b.kg}kg）：点<b>启动探宝仪</b>或左右划箱侦察信号！`
+        : `📦 <b>${b.badge}</b>（${b.kg}kg）：本批探扫已用完，凭眼力盲拆或 🔦 X光！`;
+    }
+    updateDetectorUI();
     resetRip();
   }
 
@@ -1168,22 +1368,137 @@
     ripTxt.textContent = `👉 右滑第一刀·撕开一角（-${fmtPts(b ? b.price : 0)}分）`;
   }
 
-  function doShake(dir = 1) {
-    if (phase !== 'inspect') return;
-    const b = boxes[selIdx]; if (!b) return;
-    velX = dir * 720;
-    foley.shake(b.item.mat);
-    waveRing.classList.remove('go'); void waveRing.offsetWidth; waveRing.classList.add('go');
-    cluePill.innerHTML = `👂 <b>摇晃听声</b>：${b.item.sound}`;
-  }
-  function doSqueeze(on) {
-    if (phase !== 'inspect') return;
-    squeezing = on;
-    const b = boxes[selIdx]; if (!b) return;
-    if (on) {
-      foley.squeeze(b.item.mat);
-      cluePill.innerHTML = `🤏 <b>按压手感</b>：${b.item.feel}`;
+  // === v5.4 手持探宝仪：扫描流程 / 指针动画 / 弹幕 ===
+  const MAX_SCAN_CHATS = [
+    ['弹幕', '指针干爆红区了！别是生锈铁块啊！', true],
+    ['老铁', '🔴 满格爆表！是真大货还是铁刺客？快用 🔦 X 光验一下！', true]
+  ];
+
+  function updateDetectorUI() {
+    const b = boxes[selIdx];
+    if (!b || scanning) return;
+    if (b.scanned) {
+      const meta = SCAN_TIERS[b.scanTier];
+      detReadout.textContent = String(b.scanScore);
+      detReadout.className = 'det-readout ' + meta.cls;
+      detStatus.className = 'det-status ' + meta.cls;
+      detStatus.textContent = `${meta.ico} ${meta.label} · ${meta.zone}`;
+      detNeedle.style.left = Math.min(99, Math.max(1, b.scanScore)) + '%';
+      scanBtn.disabled = false;
+      scanBtn.textContent = '📡 复测此箱 (已扫)';
+    } else {
+      detReadout.textContent = '--';
+      detReadout.className = 'det-readout';
+      detStatus.className = 'det-status';
+      detStatus.textContent = scansLeft > 0
+        ? `本批剩余 ${scansLeft}/2 次免费探扫 · 左右划箱子也能启动`
+        : '本批免费探扫已用完 · 可直接盲买或 🔦 X光';
+      detNeedle.style.left = '0%';
+      if (scansLeft > 0) {
+        scanBtn.disabled = false;
+        scanBtn.textContent = `📡 启动探宝仪 (免费 ${scansLeft}/2)`;
+      } else {
+        scanBtn.disabled = true;
+        scanBtn.textContent = '📡 本批免费探扫已用完 (0/2)';
+      }
     }
+  }
+
+  function pushScanChat(tier, b) {
+    if (tier === 'max') {
+      pushChat(MAX_SCAN_CHATS[0][0], MAX_SCAN_CHATS[0][1], true);
+      const token = scanToken;
+      setTimeout(() => {
+        if (token === scanToken && phase === 'inspect' && boxes[selIdx] === b) {
+          pushChat(MAX_SCAN_CHATS[1][0], MAX_SCAN_CHATS[1][1], true);
+        }
+      }, 420);
+    } else if (tier === 'high') {
+      pushChat('弹幕', '🟠 高能区滴滴响，里面八成有金属件，别急！', false);
+    } else if (tier === 'mid') {
+      pushChat('弹幕', '🟡 黄区摇摇晃晃，礼盒/复合材质概率不小～', false);
+    } else {
+      pushChat('弹幕', '🟢 绿区静悄悄…静音宝最爱躲在这里装死！', false);
+    }
+  }
+
+  function startScan() {
+    if (phase !== 'inspect' || scanning) return;
+    const b = boxes[selIdx];
+    if (!b) return;
+    const replay = b.scanned;
+    if (!replay) {
+      if (scansLeft <= 0) {
+        toast('本批免费探扫已用完，可直接盲买或使用 🔦 X光');
+        return;
+      }
+      scansLeft--;
+      b.scanned = true;
+    }
+    scanning = true;
+    getCtx();
+    const tierKey = b.scanTier;
+    detPanel.classList.remove('alarm');
+    parcelFrame.classList.remove('sig-danger');
+    detReadout.textContent = '--';
+    detReadout.className = 'det-readout';
+    detStatus.className = 'det-status';
+    detStatus.textContent = replay ? '复测中…重放历史信号' : '雷达扫描中…静音识别材质波动…';
+    scanBeam.className = 'scan-beam';
+    void scanBeam.offsetWidth;
+    scanBeam.classList.add('active');
+    if (tierKey === 'max') scanBeam.classList.add('max');
+    waveRing.classList.remove('go'); void waveRing.offsetWidth; waveRing.classList.add('go');
+    scanBtn.disabled = true;
+    scanBtn.textContent = '📡 探扫中…';
+    foley.detScan(tierKey);
+
+    const token = ++scanToken;
+    const dur = 500;
+    const t0 = performance.now();
+    const target = Math.max(2, Math.min(99, b.scanScore));
+    const jitterAmp = tierKey === 'max' ? 0.16 : (tierKey === 'high' ? 0.11 : 0.08);
+    function frame(now) {
+      if (token !== scanToken || phase !== 'inspect') return;
+      const p = Math.min(1, (now - t0) / dur);
+      const ease = 1 - Math.pow(1 - p, 2.4);
+      const jitter = (Math.random() - 0.5) * jitterAmp * (1 - p) * (1 - p);
+      const ratio = Math.max(0.01, Math.min(1, (target / 100) * ease + jitter));
+      detNeedle.style.left = (ratio * 100).toFixed(1) + '%';
+      if (p < 1) {
+        detReadout.textContent = String(Math.max(0, Math.min(99, Math.round(ratio * 100)))).padStart(2, '0');
+        requestAnimationFrame(frame);
+      } else {
+        finishScan(token, b);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function finishScan(token, b) {
+    if (token !== scanToken) return;
+    scanning = false;
+    const tierKey = b.scanTier;
+    const meta = SCAN_TIERS[tierKey];
+    detReadout.textContent = String(b.scanScore);
+    detReadout.className = 'det-readout ' + meta.cls;
+    detNeedle.style.left = Math.min(99, Math.max(1, b.scanScore)) + '%';
+    if (tierKey === 'max') {
+      detPanel.classList.add('alarm');
+      parcelFrame.classList.add('sig-danger');
+      stageShake();
+      if (navigator.vibrate) navigator.vibrate([30, 25, 45]);
+      setTimeout(() => {
+        if (token === scanToken) {
+          detPanel.classList.remove('alarm');
+          parcelFrame.classList.remove('sig-danger');
+        }
+      }, 900);
+    }
+    cluePill.innerHTML = `📡 <b>${meta.ico} ${meta.label}</b>：${b.scanNote}`;
+    pushScanChat(tierKey, b);
+    renderBelt();
+    updateDetectorUI();
   }
 
   // === 进入核心阶段 B：半露一角 + 老王抢收竞价 ===
@@ -1203,6 +1518,9 @@
     renderTiersAndHUD();
 
     screenFlash(); stageShake(); foley.ding();
+    scanToken++; scanning = false;
+    scanBeam.className = 'scan-beam';
+    detPanel.classList.remove('alarm');
     belt.classList.add('hidden');
     xrayOverlay.classList.remove('show');
     xrayBtn.style.display = 'none';
@@ -1217,7 +1535,10 @@
     parcelImg.style.transform = `scale(${b.peekZoom})`;
     parcelFrame.className = 'parcel-frame glow-peek';
     tapeCut.style.width = '0%';
-    cluePill.innerHTML = `👀 <b>${pk.label}</b><br/>结合 <b>${b.kg}kg</b> 与刚才的听感，转手还是全拆？`;
+    const scanLead = b.scanned
+      ? `探宝读数 <b>${b.scanScore}</b>（${SCAN_TIERS[b.scanTier].ico} ${SCAN_TIERS[b.scanTier].label}）`
+      : '未探扫读数';
+    cluePill.innerHTML = `👀 <b>${pk.label}</b><br/>结合 <b>${b.kg}kg</b> 与${scanLead}，转手还是全拆？`;
 
     // 老王精明博弈报价（基于实际盈亏比 ratio = realVal / price，杜绝无脑卖老王稳赚）：
     const ratio = b.realVal / Math.max(1, b.price);
@@ -1328,6 +1649,7 @@
     openCount++;
 
     const b = activeBox, it = b.item, realVal = b.realVal;
+    const forensicsTag = getScanForensicsTag(b, it, realVal);
     const isNew = !unlocked.has(it.id);
     unlocked.add(it.id);
 
@@ -1416,7 +1738,17 @@
       }
     }
 
-    document.getElementById('certRecap').textContent = `🔍 鉴宝复盘：克重 ${b.kg}kg ｜ 听声：${it.sound} ｜ 手感：${it.feel}`;
+    if (choice !== 'sell' && forensicsTag) {
+      storyEl.textContent += forensicsTag === '⚡ 铁刺客伪装！'
+        ? ' 老王嗑瓜子补刀：“📡 探宝仪都爆红区了还敢拆？那是⚡铁刺客的演技！”'
+        : ' 老王拍腿：“🤫 静音宝反杀！探宝仪绿区都被它骗过去了！”';
+    }
+
+    const tierMeta = b.scanned ? SCAN_TIERS[b.scanTier] : null;
+    const xrayLead = b.xrayed ? ' · 🔦 已X光' : '';
+    document.getElementById('certRecap').textContent = b.scanned
+      ? `📡 探宝读数 ${b.scanScore}（${tierMeta.ico} ${tierMeta.label}） · 克重 ${b.kg.toFixed(2)}kg${xrayLead}${forensicsTag ? ' · ' + forensicsTag : ''}`
+      : `📡 探宝读数：未探测 · 克重 ${b.kg.toFixed(2)}kg${xrayLead}`;
     renderTiersAndHUD();
     revealOverlay.classList.add('show');
   }
@@ -1456,16 +1788,8 @@
     velX += acc * dt;
     offX += velX * dt;
 
-    const b = boxes[selIdx];
-    const maxSq = (phase === 'inspect' && b)
-      ? (b.item.mat === 'empty' ? 0.25 : (b.item.mat === 'liquid' ? 0.10 : 0.025))
-      : 0;
-    sqAmt += ((squeezing ? maxSq : 0) - sqAmt) * Math.min(1, dt * 16);
-
     const rot = offX * 0.22;
-    const sx = 1 + sqAmt * 0.35, sy = 1 - sqAmt;
-    parcelFrame.style.transform = `translateX(${offX.toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
-    dentOverlay.style.opacity = sqAmt > 0.12 ? '1' : '0';
+    parcelFrame.style.transform = `translateX(${offX.toFixed(1)}px) rotate(${rot.toFixed(1)}deg)`;
 
     if (confettis.length > 0) {
       cctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
@@ -1491,23 +1815,21 @@
   // === 交互手势绑定 ===
   parcelFrame.addEventListener('pointerdown', (e) => {
     if (phase !== 'inspect') return;
-    getCtx(); draggingBox = true; lastDragX = e.clientX; shakeDist = 0;
-    doSqueeze(true);
+    getCtx(); draggingBox = true; lastDragX = e.clientX; swipeDist = 0;
   });
   window.addEventListener('pointermove', (e) => {
     if (draggingBox && phase === 'inspect') {
       const dx = e.clientX - lastDragX; lastDragX = e.clientX;
       offX = Math.max(-52, Math.min(52, offX + dx * 0.65));
-      shakeDist += Math.abs(dx);
-      if (shakeDist > 26 && performance.now() - lastShakeT > 220) {
-        shakeDist = 0; lastShakeT = performance.now();
-        squeezing = false; doShake(dx >= 0 ? 1 : -1);
+      swipeDist += Math.abs(dx);
+      if (swipeDist > 24 && performance.now() - lastScanT > 500) {
+        swipeDist = 0; lastScanT = performance.now(); startScan();
       }
     }
     if (ripping && phase === 'inspect') moveRip(e.clientX);
   });
   window.addEventListener('pointerup', () => {
-    if (draggingBox) { draggingBox = false; doSqueeze(false); }
+    if (draggingBox) draggingBox = false;
     if (ripping && ripPct < 0.86) resetRip();
     ripping = false;
   });
@@ -1525,11 +1847,7 @@
   }
   ripBar.addEventListener('pointerdown', (e) => { if (phase === 'inspect') { getCtx(); ripping = true; moveRip(e.clientX); } });
 
-  document.getElementById('shakeBtn').onclick = () => doShake(Math.random() < 0.5 ? 1 : -1);
-  const sqBtn = document.getElementById('squeezeBtn');
-  sqBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); doSqueeze(true); });
-  sqBtn.addEventListener('pointerup', () => doSqueeze(false));
-  sqBtn.addEventListener('pointerleave', () => doSqueeze(false));
+  scanBtn.onclick = () => startScan();
 
   xrayBtn.onclick = () => {
     const b = boxes[selIdx], w = WAREHOUSES[curTier];
